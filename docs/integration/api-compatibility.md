@@ -47,7 +47,8 @@ tolerances the documentation states.
 ## Versioning
 
 The crate follows [Semantic Versioning](https://semver.org/). It is at
-**0.1.0**, which under SemVer means the API is not yet stable.
+**0.1.0**, tagged `0.1.0`, which under SemVer means the API is not yet
+stable.
 
 | Change | Before 1.0 | From 1.0 |
 |---|---|---|
@@ -120,19 +121,20 @@ future module needs a dependency, it will sit behind a feature flag.
 
 ## How to depend on it
 
-Until the crate is published, depend on the Git repository and pin a
-commit:
+The crate is not on crates.io. Depend on the Git repository, at the
+commit of a release tag:
 
 ```toml
 [dependencies.music-theory-core]
 git = "https://github.com/chussenot/Music-Theory-Core"
-rev = "<commit>"
+# Tag 0.1.0
+rev = "fa3dae8d0274cecaa2ee476fb9dded64edff2d34"
 ```
 
-Pin by `rev`, not by branch: a branch moves, and a build that was
-reproducible yesterday stops being so. This is the same practice M
-Studio follows for Sonomorph. Once tagged releases exist, pin a tag's
-commit.
+Releases are tagged with the bare version: `0.1.0`. Pin the tag's
+commit by `rev`, and name the tag in a comment: a commit cannot move,
+a tag can be moved and a branch always does. This is the same practice
+M Studio follows for Sonomorph.
 
 ## Thread safety
 

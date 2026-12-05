@@ -110,6 +110,27 @@ A Rust block on a page is a complete program: it has its `use` lines and
 a `main`, because it is compiled as it stands. Blocks in other languages
 (`toml`, `sh`, `text`, `mermaid`) are left alone.
 
+## Commits and releases
+
+Commit messages follow [Conventional
+Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`,
+`docs:`, `test:`, `chore:`, with `!` after the type for a breaking
+change. [Cocogitto](https://docs.cocogitto.io/) reads them to choose
+the next version (`cog.toml`).
+
+`CHANGELOG.md` is written by hand, in the Keep a Changelog format:
+describe each change under `## [Unreleased]` in the same change as the
+code. A release does not generate it.
+
+```bash
+cog bump --auto
+git push origin main --follow-tags
+```
+
+`cog bump` sets the version in `Cargo.toml`, turns `## [Unreleased]`
+into a dated section for the version, commits, and tags the commit with
+the bare version (`0.1.0`).
+
 ## Conventions
 
 - Public items carry documentation; `missing_docs` is a warning and CI
