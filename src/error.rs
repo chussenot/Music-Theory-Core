@@ -18,6 +18,13 @@ pub enum Notation {
     SpelledPitch,
     /// An interval: `m3`, `P5`, `-M2`.
     Interval,
+    /// A chord quality as the suffix of a chord symbol: `m7`, `maj9`,
+    /// `7b9`.
+    ChordQuality,
+    /// A chord symbol: `Cm7`, `F#maj9`, `Bb7/D`.
+    Chord,
+    /// The name of a scale pattern: `dorian`, `harmonic minor`.
+    ScalePattern,
 }
 
 impl fmt::Display for Notation {
@@ -28,6 +35,9 @@ impl fmt::Display for Notation {
             Self::NoteName => "a note name",
             Self::SpelledPitch => "a spelled pitch",
             Self::Interval => "an interval",
+            Self::ChordQuality => "a chord quality",
+            Self::Chord => "a chord symbol",
+            Self::ScalePattern => "the name of a scale",
         })
     }
 }
@@ -102,6 +112,14 @@ pub enum Error {
     },
     /// A frequency that is not a finite, strictly positive number of hertz.
     InvalidFrequency,
+    /// Intervals that do not form a scale pattern: see
+    /// [`ScalePattern::new`](crate::scale::ScalePattern::new) for the
+    /// rules.
+    InvalidScalePattern,
+    /// Intervals that do not form a chord quality: see
+    /// [`ChordQuality::new`](crate::chord::ChordQuality::new) for the
+    /// rules.
+    InvalidChordQuality,
 }
 
 impl Error {
@@ -130,6 +148,8 @@ impl fmt::Display for Error {
             Self::InvalidFrequency => {
                 f.write_str("a frequency must be finite and greater than zero")
             }
+            Self::InvalidScalePattern => f.write_str("the intervals do not form a scale pattern"),
+            Self::InvalidChordQuality => f.write_str("the intervals do not form a chord quality"),
         }
     }
 }
