@@ -47,7 +47,7 @@ type is given.
 
 ## Chords, scales and harmony
 
-All but voicings and voice leading name things the library implements.
+All of them name things the library implements.
 
 | Term | Meaning |
 |---|---|
@@ -73,6 +73,10 @@ All but voicings and voice leading name things the library implements.
 | **Slash chord** | A chord written with an explicit bass: C/E. |
 | **Tonic** | The first degree of a scale; the note a key is named after. |
 | **Tritone substitution** | Replacing a dominant seventh chord by the one a tritone away, which has the same third and seventh. |
+| **Close position** | A voicing that fits within an octave. |
+| **Drop voicing** | A close voicing with one or two voices, counted from the top, an octave lower: drop 2, drop 3, drop 2 and 4. |
+| **Overlap** | A voice moving past the previous pitch of its neighbour. |
+| **Rootless voicing** | A voicing without the root, which another instrument plays. |
 | **Voice leading** | How each note of one chord moves to a note of the next. |
 | **Voicing** | A specific arrangement of a chord's tones in register. |
 

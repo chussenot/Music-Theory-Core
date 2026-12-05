@@ -60,6 +60,7 @@ Moving up takes a `SpellingPreference`.
 | `key::Degree` | `u8` number + accidental | Number from 1 to 7 | 2 bytes |
 | `key::KeySignature` | `i16` fifths | At most 889 sharps or flats | 2 bytes |
 | `harmony::RomanNumeral` | degree + quality + optional target | Those of its parts | 40 bytes |
+| `voicing::Voicing` | 12 spelled pitches + length | One to twelve pitches, sorted | 37 bytes |
 | `progression::Progression` | `Vec` of numerals | None | Heap |
 
 All are `Copy`. The sizes of the pitch and interval types are asserted

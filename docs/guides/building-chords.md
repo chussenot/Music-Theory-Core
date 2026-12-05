@@ -223,8 +223,6 @@ fn main() -> Result<(), Error> {
 }
 ```
 
-Other placements (open, drop-2, rootless) and smooth movement between
-chords are the subject of the planned
-[voicing module](../modules/voicings.md);
-[Working with voicings](working-with-voicings.md) shows what can be done
-meanwhile.
+Other placements (open, drop 2, rootless) and smooth movement between
+chords belong to the [voicing module](../modules/voicings.md):
+[Working with voicings](working-with-voicings.md).

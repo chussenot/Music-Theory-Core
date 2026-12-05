@@ -54,6 +54,41 @@ condition under which it should be paid.
 - **Shape of the fix.** A caller-supplied buffer or an iterator; a table
   indexed by pitch-class set.
 
+### A voicing cannot cross its voices
+
+- **What.** `Voicing` keeps its pitches sorted, so a voice is a position
+  from the bottom. A tenor above an alto cannot be written, and `check`
+  cannot report a crossing.
+- **Why accepted.** Sorted pitches make equality, drops, rotations and
+  voice-leading distance simple and unambiguous, and they are what a
+  keyboard or a pad plays.
+- **Pay when.** A consumer writes for named parts: a chorale, a string
+  quartet.
+- **Shape of the fix.** A second type that names its voices, converting
+  to `Voicing`. Not a change to `Voicing`.
+
+### Voicing search does not rank and works chord by chord
+
+- **What.** `Search::voicings` lists what fits in pitch order, with no
+  preference among the results. `leading_from` picks the closest
+  voicing to the previous one, which is not always the least movement
+  over a whole progression. The search's voices are on distinct
+  pitches.
+- **Why accepted.** Constraints are facts; preferences differ by
+  instrument and style. A greedy step is predictable and cheap.
+- **Pay when.** M Studio's arrangement assistant proposes voicings
+  without a previous one to lead from, or voices long progressions.
+- **Shape of the fix.** A cost with weighted terms the caller sets, and
+  a shortest path over the candidates of each chord. The candidates and
+  the distance exist.
+
+### Motion checks are the common ones only
+
+- **What.** `check` reports parallel fifths, octaves and unisons, and
+  overlap. Not direct fifths and octaves, not perfect intervals reached
+  by contrary motion.
+- **Pay when.** A consumer teaches or enforces strict part writing.
+
 ### Harmonic analysis reads one chord at a time
 
 - **What.** `harmony::analyze` knows the key and nothing else. It cannot
@@ -149,8 +184,9 @@ condition under which it should be paid.
   slowdown would go unnoticed.
 - **Why accepted.** The operations take nanoseconds and are not near any
   budget.
-- **Pay when.** Phase 4: voicing search is the first algorithm with a
-  real cost.
+- **Pay when.** Now due. Voicing search is the first algorithm with a
+  real cost; its documented times are measured by hand
+  ([cost and bounds](../modules/voicings.md#cost-and-bounds)).
 
 ### Minimum Rust version is checked for the library only
 

@@ -23,6 +23,7 @@ tags:
 | `key` | Major and minor keys, signatures, related keys, degrees against the major scale, spelling by key | Chords; finding the key from notes |
 | `harmony` | Roman numerals, the chords of a scale, function, substitution rules, the reading of a chord in a key | Sequences of chords; time |
 | `progression` | Sequences of Roman numerals, their realization in a key, cadences | Durations and metre; voicing |
+| `voicing` | Pitches in octaves, the positions of a chord, search under constraints, voice-leading distance, motion checks | Keys; instruments; time |
 
 Four rules hold between them:
 
@@ -39,13 +40,12 @@ Four rules hold between them:
 
 ## Planned modules
 
-Each planned module has a page under [Modules](../modules/voicings.md)
-with its scope. Their boundaries are fixed now so that the foundation
+The planned module has a page under [Modules](../modules/analysis.md)
+with its scope. Its boundary is fixed now so that the foundation
 does not have to change when they arrive:
 
 | Module | Will own | Builds on |
 |---|---|---|
-| `voicing` | Assignment of chord tones to voices and registers, voice leading | `chord`, `pitch` |
 | `analysis` | Key estimation, and harmonic analysis that follows a passage. Identification and the reading of one chord already live in `chord`, `scale` and `harmony` | All of the above |
 
 A module may depend on those listed in its row and below it, never on

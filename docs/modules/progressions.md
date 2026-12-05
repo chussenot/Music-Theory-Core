@@ -121,7 +121,7 @@ An earlier design gave each chord a duration as an exact fraction. It
 was left out because no operation in this module uses time: realization,
 analysis and cadences depend on order alone. A duration type is a
 commitment (its unit, its relation to a metre) that should be made when
-something needs it, with [voicings](voicings.md) or a rhythm module, and
+something needs it, which [voicings](voicings.md) did not, and
 a consumer can meanwhile keep durations beside the numerals.
 
 ## Reading and writing

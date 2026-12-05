@@ -173,3 +173,5 @@ are listed under [Supported scales](scales.md).
 Keys are written `Eb major` and `F# minor`, degrees `b3` and `#4`
 ([Keys](../modules/keys.md#reading-and-writing)). Roman numerals and
 progressions have their own page: [Roman numerals](roman-numerals.md).
+A voicing is its pitches separated by spaces, in any order: `C3 G3 E4`
+([Voicings](../modules/voicings.md#a-voicing)).

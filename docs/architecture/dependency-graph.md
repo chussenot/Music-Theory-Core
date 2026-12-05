@@ -26,7 +26,7 @@ flowchart BT
     key["key"]
     harmony["harmony"]
     progression["progression"]
-    voicing["voicing"]:::planned
+    voicing["voicing"]
     analysis["analysis"]:::planned
 
     interval <--> pitch
@@ -43,7 +43,7 @@ flowchart BT
     harmony --> key
     progression --> harmony
     progression --> key
-    voicing -.-> chord
+    voicing --> chord
     analysis -.-> progression
     analysis -.-> voicing
 

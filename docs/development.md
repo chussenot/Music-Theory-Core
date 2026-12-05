@@ -35,7 +35,7 @@ mkdocs build --strict
 
 | Where | What |
 |---|---|
-| `tests/pitch.rs`, `interval.rs`, `midi.rs`, `tuning.rs`, `chord.rs`, `scale.rs`, `key.rs`, `harmony.rs`, `progression.rs` | Behaviour, edge cases and error paths of each module, against values from theory textbooks and published tables. |
+| `tests/pitch.rs`, `interval.rs`, `midi.rs`, `tuning.rs`, `chord.rs`, `scale.rs`, `key.rs`, `harmony.rs`, `progression.rs`, `voicing.rs` | Behaviour, edge cases and error paths of each module, against values from theory textbooks and published tables. |
 | `tests/properties.rs`, `structure_properties.rs` | Laws over generated values ([proptest](https://docs.rs/proptest)): round trips, group laws, agreement with independent models. |
 | `tests/allocation.rs` | Value operations under a counting allocator: they must not allocate. The only place `unsafe` is allowed. |
 | `tests/docs.rs` | The documentation's own structure: front matter, navigation, and the list of pages compiled as doctests. |
@@ -51,11 +51,12 @@ cargo run --example chords
 cargo run --example scales
 cargo run --example keys
 cargo run --example progressions
+cargo run --example voicings
 cargo bench
 ```
 
 The benchmarks ([criterion](https://docs.rs/criterion)) cover pitch
-conversion, interval calculation, parsing, scales, chords, keys and harmony. Use them to compare two
+conversion, interval calculation, parsing, scales, chords, keys, harmony and voicings. Use them to compare two
 revisions on one machine.
 
 ## The documentation site

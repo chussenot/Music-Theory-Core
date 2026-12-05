@@ -175,5 +175,5 @@ is, a descending augmented unison (`-A1`).
 second is a dissonance although it sounds like a minor third. The
 perfect fourth is reported as a perfect consonance, its acoustic class;
 whether a particular fourth must be treated as a dissonance depends on
-the voices around it, which is a question for the planned
-[voicing](../modules/voicings.md) module.
+the voices around it. The [voicing](../modules/voicings.md) module
+places the voices; it does not judge fourths.

@@ -17,6 +17,7 @@ use music_theory_core::midi::{MidiNote, OctaveConvention, PitchBend, PitchBendRa
 use music_theory_core::progression::Progression;
 use music_theory_core::scale::{self, Scale, ScalePattern};
 use music_theory_core::tuning::{Cents, Frequency, Tuning, TwelveToneEqualTemperament};
+use music_theory_core::voicing::{check, Search, Voicing};
 use music_theory_core::{
     AbsolutePitch, Interval, NoteName, PitchClassSet, SpelledPitch, SpellingPreference,
 };
@@ -183,6 +184,53 @@ fn keys_and_harmony(c: &mut Criterion) {
     group.finish();
 }
 
+fn voicings(c: &mut Criterion) {
+    let chord: Chord = "Dm9".parse().expect("a chord");
+    let close: Voicing = "D3 F3 A3 C4".parse().expect("a voicing");
+    let next: Voicing = "D3 F3 G3 B3".parse().expect("a voicing");
+    let triad: Voicing = "C4 E4 G4".parse().expect("a voicing");
+    let g7: Chord = "G7".parse().expect("a chord");
+    let low: SpelledPitch = "C2".parse().expect("a pitch");
+    let narrow = Search::new(g7, 4, low, "C5".parse().expect("a pitch"))
+        .expect("a search")
+        .any_bass();
+    let c13: Chord = "C13".parse().expect("a chord");
+    let wide = Search::new(c13, 8, low, "C7".parse().expect("a pitch")).expect("a search");
+
+    let mut group = c.benchmark_group("voicings");
+    group.bench_function("close voicing of a chord", |b| {
+        b.iter(|| Voicing::close(black_box(chord), black_box(3)));
+    });
+    group.bench_function("drop 2", |b| {
+        b.iter(|| black_box(close).drop2());
+    });
+    group.bench_function("voice leading, equal voices", |b| {
+        b.iter(|| black_box(close).leading_to(black_box(&next)).distance());
+    });
+    group.bench_function("voice leading, four voices to three", |b| {
+        b.iter(|| black_box(close).leading_to(black_box(&triad)).distance());
+    });
+    group.bench_function("check two voicings", |b| {
+        b.iter(|| check(black_box(&close), black_box(&next)));
+    });
+    group.bench_function("search: G7, 4 voices, 3 octaves (allocates)", |b| {
+        b.iter(|| black_box(narrow).limit(usize::MAX).voicings().items.len());
+    });
+    group.bench_function(
+        "closest voicing: G7, 4 voices, 3 octaves (allocates)",
+        |b| {
+            b.iter(|| black_box(narrow).limit(1).leading_from(black_box(&close)));
+        },
+    );
+    group.bench_function(
+        "search: C13, 8 voices, 5 octaves, budget spent (allocates)",
+        |b| {
+            b.iter(|| black_box(wide).limit(usize::MAX).voicings().items.len());
+        },
+    );
+    group.finish();
+}
+
 criterion_group!(
     benches,
     pitch_conversion,
@@ -190,6 +238,7 @@ criterion_group!(
     parsing,
     scales,
     chords,
-    keys_and_harmony
+    keys_and_harmony,
+    voicings
 );
 criterion_main!(benches);

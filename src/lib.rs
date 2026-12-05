@@ -17,6 +17,8 @@
 //!   and the reading of a chord in a key.
 //! - [`progression`]: chord sequences in Roman numerals, realized in any
 //!   key.
+//! - [`voicing`]: the tones of a chord placed in octaves, a bounded search
+//!   for the voicings that fit a range, and voice-leading distance.
 //! - [`midi`]: MIDI note numbers under an explicit octave convention, and
 //!   pitch bend.
 //! - [`tuning`]: frequencies and cents, and twelve-tone equal temperament
@@ -67,8 +69,9 @@
 //!   for MIDI, no default spelling of a black key.
 //! - Every value type is `Copy`, at most a few dozen bytes wide, and its
 //!   operations do not allocate. Parsing errors do, and so do the
-//!   functions that return a list: identification, analysis, and
-//!   everything on a [`progression::Progression`], which owns its chords.
+//!   functions that return a list: identification, analysis, voicing
+//!   search, and everything on a [`progression::Progression`], which
+//!   owns its chords.
 //! - Fallible operations return [`Error`]; nothing panics on bad input
 //!   but the `+` and `-` of [`Interval`], which have checked forms.
 
@@ -85,6 +88,7 @@ pub mod pitch;
 pub mod progression;
 pub mod scale;
 pub mod tuning;
+pub mod voicing;
 
 pub use error::{Error, Notation, Quantity};
 pub use interval::{Consonance, Direction, Interval, IntervalQuality};

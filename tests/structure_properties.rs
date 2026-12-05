@@ -489,3 +489,228 @@ mod harmony {
         }
     }
 }
+
+mod voicing {
+    use super::*;
+    use music_theory_core::voicing::{check, Search, Voicing};
+    use music_theory_core::SpelledPitch;
+
+    fn pitch() -> impl Strategy<Value = SpelledPitch> {
+        (name(), 1_i8..7).prop_map(|(name, octave)| name.in_octave(octave))
+    }
+
+    fn voicing() -> impl Strategy<Value = Voicing> {
+        prop::collection::vec(pitch(), 1..=6)
+            .prop_map(|pitches| Voicing::new(&pitches).expect("one to six pitches"))
+    }
+
+    fn chord() -> impl Strategy<Value = Chord> {
+        (name(), built_in_quality(), 0_usize..4).prop_filter_map(
+            "a chord that can be spelled",
+            |(root, quality, inversion)| {
+                let chord = Chord::new(root, quality).ok()?;
+                chord.inversion(inversion % chord.len())
+            },
+        )
+    }
+
+    fn sounding(voicing: &Voicing) -> Vec<i32> {
+        voicing
+            .pitches()
+            .iter()
+            .map(|pitch| pitch.semitones_from_c0())
+            .collect()
+    }
+
+    /// The least movement over every pairing that leaves no voice out
+    /// and does not cross, found by trying them all.
+    fn least_movement(from: &[i32], to: &[i32]) -> u32 {
+        let here = (from[0] - to[0]).unsigned_abs();
+        let rest = match (from.len() > 1, to.len() > 1) {
+            (false, false) => 0,
+            (true, false) => least_movement(&from[1..], to),
+            (false, true) => least_movement(from, &to[1..]),
+            (true, true) => least_movement(&from[1..], &to[1..])
+                .min(least_movement(&from[1..], to))
+                .min(least_movement(from, &to[1..])),
+        };
+        here + rest
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(1000))]
+
+        #[test]
+        fn a_voicing_is_sorted_whatever_the_order_given(
+            pitches in prop::collection::vec(pitch(), 1..=12),
+            turn in 0_usize..12,
+        ) {
+            let built = Voicing::new(&pitches).expect("one to twelve pitches");
+            let mut shuffled = pitches.clone();
+            shuffled.rotate_left(turn % pitches.len());
+            shuffled.reverse();
+            prop_assert_eq!(Voicing::new(&shuffled).expect("the same pitches"), built);
+            prop_assert!(built.pitches().windows(2).all(|pair| pair[0] <= pair[1]));
+            prop_assert_eq!(built.to_string().parse::<Voicing>(), Ok(built));
+        }
+
+        #[test]
+        fn the_positions_voice_every_tone_once_on_the_bass(chord in chord(), octave in 1_i8..6) {
+            let built = [
+                Voicing::close(chord, octave),
+                Voicing::stacked(chord, octave),
+                Voicing::open(chord, octave),
+            ];
+            for voicing in built {
+                let voicing = voicing.expect("in range");
+                prop_assert_eq!(voicing.len(), chord.len());
+                prop_assert_eq!(voicing.pitch_class_set(), chord.pitch_class_set());
+                prop_assert_eq!(voicing.bass(), chord.bass().in_octave(octave));
+                for pitch in voicing.pitches() {
+                    prop_assert!(chord.contains(pitch.name()));
+                }
+            }
+            prop_assert!(Voicing::close(chord, octave).expect("in range").is_close());
+        }
+
+        #[test]
+        fn rotating_through_every_voice_raises_a_close_voicing_an_octave(
+            chord in chord(),
+            octave in 1_i8..6,
+        ) {
+            let close = Voicing::close(chord, octave).expect("in range");
+            let mut rotated = close;
+            for _ in 0..close.len() {
+                rotated = rotated.rotate_up().expect("in range");
+                prop_assert!(rotated.is_close());
+            }
+            prop_assert_eq!(Ok(rotated), close.transpose(Interval::PERFECT_OCTAVE));
+            prop_assert_eq!(close.rotate_up().and_then(|up| up.rotate_down()), Some(close));
+        }
+
+        #[test]
+        fn a_drop_moves_one_voice_an_octave(voicing in voicing(), voice in 1_usize..8) {
+            match voicing.drop(voice) {
+                None => prop_assert!(voice > voicing.len()),
+                Some(dropped) => {
+                    prop_assert_eq!(dropped.len(), voicing.len());
+                    prop_assert_eq!(dropped.pitch_class_set(), voicing.pitch_class_set());
+                    let total = |voicing: &Voicing| sounding(voicing).iter().sum::<i32>();
+                    prop_assert_eq!(total(&dropped), total(&voicing) - 12);
+                }
+            }
+        }
+
+        #[test]
+        fn voice_leading_moves_as_little_as_any_pairing(from in voicing(), to in voicing()) {
+            let leading = from.leading_to(&to);
+            let (low, high) = (sounding(&from), sounding(&to));
+            let mut measured = 0;
+            let mut covered = (vec![false; from.len()], vec![false; to.len()]);
+            for pair in leading.movements().windows(2) {
+                prop_assert!(pair[0].from() <= pair[1].from() && pair[0].to() <= pair[1].to());
+            }
+            for movement in leading.movements() {
+                let step = high[movement.to()] - low[movement.from()];
+                prop_assert_eq!(movement.semitones(), step);
+                measured += step.unsigned_abs();
+                covered.0[movement.from()] = true;
+                covered.1[movement.to()] = true;
+            }
+            prop_assert!(covered.0.iter().chain(&covered.1).all(|&seen| seen));
+            prop_assert_eq!(leading.distance(), measured);
+            if from.len() == to.len() {
+                prop_assert_eq!(leading.movements().len(), from.len());
+            } else {
+                prop_assert_eq!(measured, least_movement(&low, &high));
+            }
+            prop_assert_eq!(to.leading_to(&from).distance(), measured);
+            prop_assert_eq!(from.leading_to(&from).distance(), 0);
+        }
+
+        #[test]
+        fn a_voicing_checked_against_itself_has_no_findings(voicing in voicing()) {
+            prop_assert_eq!(check(&voicing, &voicing), Some(vec![]));
+        }
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(300))]
+
+        #[test]
+        fn every_voicing_found_fits_the_search(
+            chord in chord(),
+            voices in 1_usize..6,
+            low in 24_i32..48,
+            width in 0_i32..30,
+            gap in prop::option::of(3_u8..14),
+            bass_gap in prop::option::of(3_u8..20),
+            span in prop::option::of(6_u8..30),
+            any_bass in any::<bool>(),
+            optional_fifth in any::<bool>(),
+        ) {
+            use music_theory_core::{AbsolutePitch, SpellingPreference};
+            let at = |semitones: i32| {
+                AbsolutePitch::from_semitones_from_c0(semitones)
+                    .and_then(|pitch| pitch.spell(SpellingPreference::Sharps))
+                    .expect("in range")
+            };
+            let mut search = Search::new(chord, voices, at(low), at(low + width)).expect("a search");
+            if let Some(gap) = gap { search = search.max_gap(gap); }
+            if let Some(gap) = bass_gap { search = search.max_bass_gap(gap); }
+            if let Some(span) = span { search = search.max_span(span); }
+            if any_bass { search = search.any_bass(); }
+            if optional_fifth { search = search.optional(Interval::PERFECT_FIFTH); }
+            let found = search.limit(usize::MAX).voicings();
+            prop_assert!(found.exhaustive);
+            prop_assert_eq!(&search.limit(usize::MAX).voicings(), &found);
+
+            let fifth = chord.root().transpose(Interval::PERFECT_FIFTH).expect("in range");
+            let has_fifth = chord.quality().contains(Interval::PERFECT_FIFTH);
+            let mut required = chord.pitch_class_set();
+            if optional_fifth && has_fifth {
+                required = required.without(fifth.pitch_class());
+            }
+            let mut allowed = chord.pitch_class_set();
+            if !any_bass {
+                allowed = allowed.with(chord.bass().pitch_class());
+            }
+            for pair in found.items.windows(2) {
+                prop_assert!(sounding(&pair[0]) < sounding(&pair[1]));
+            }
+            for voicing in &found.items {
+                let heights = sounding(voicing);
+                prop_assert_eq!(heights.len(), voices);
+                prop_assert!(heights.windows(2).all(|pair| pair[0] < pair[1]));
+                prop_assert!(heights[0] >= low && heights[voices - 1] <= low + width);
+                prop_assert!(required.is_subset_of(voicing.pitch_class_set()));
+                prop_assert!(voicing.pitch_class_set().is_subset_of(allowed));
+                if !any_bass {
+                    prop_assert_eq!(voicing.bass().name(), chord.bass());
+                }
+                for (index, pair) in heights.windows(2).enumerate() {
+                    let limit = if index == 0 { bass_gap } else { gap };
+                    prop_assert!(limit.is_none_or(|limit| pair[1] - pair[0] <= i32::from(limit)));
+                }
+                prop_assert!(span.is_none_or(|span| heights[voices - 1] - heights[0] <= i32::from(span)));
+            }
+            // Nothing that fits is left out: count them independently
+            // for the unconstrained case of two voices.
+            if voices == 2 && gap.is_none() && bass_gap.is_none() && span.is_none() && !any_bass {
+                let bass = chord.bass().pitch_class();
+                let class = |semitones: i32| music_theory_core::PitchClass::from_semitones(semitones);
+                let mut expected = 0;
+                for lower in low..=low + width {
+                    for upper in lower + 1..=low + width {
+                        let set = PitchClassSet::EMPTY.with(class(lower)).with(class(upper));
+                        let upper_is_tone = chord.pitch_class_set().contains(class(upper));
+                        if class(lower) == bass && upper_is_tone && required.is_subset_of(set) {
+                            expected += 1;
+                        }
+                    }
+                }
+                prop_assert_eq!(found.items.len(), expected);
+            }
+        }
+    }
+}
