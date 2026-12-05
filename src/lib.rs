@@ -19,10 +19,10 @@
 //!   key.
 //! - [`voicing`]: the tones of a chord placed in octaves, a bounded search
 //!   for the voicings that fit a range, and voice-leading distance.
+//! - [`tuning`]: frequencies; equal temperament, historical temperaments
+//!   and just scales; tunings that tell G sharp from A flat.
 //! - [`midi`]: MIDI note numbers under an explicit octave convention, and
 //!   pitch bend.
-//! - [`tuning`]: frequencies and cents, and twelve-tone equal temperament
-//!   at a reference of the caller's choosing.
 //!
 //! # Three things kept apart
 //!

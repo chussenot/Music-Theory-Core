@@ -137,6 +137,9 @@ conversion is one line, shown on the
 | Explain the chord being held in the session's key | `harmony::identify`, `harmony::analyze` |
 | Store and transpose progressions | `progression::Progression` |
 | Suggest substitutions | `harmony::dominant_of`, `tritone_substitute` |
+| Recognize a chord played without its fifth | `chord::identify_partial` |
+| Guess the key of what was played | `key::estimate` |
+| Suggest scales over a chord | `harmony::scales_for` |
 | Voice a chord in a range; lead smoothly from the last one | `voicing::Search`, `Voicing::leading_to` |
 | Standard piano and guitar positions | `Voicing::close`, `open`, `rootless`, the drops |
 | Transpose by key or interval | `transpose`, `interval_to` |
@@ -147,8 +150,8 @@ conversion is one line, shown on the
 
 | M Studio feature | Needs | Module | Phase |
 |---|---|---|---|
-| **MIDI harmony analyzer**: chords with omitted tones; readings that follow the passage | Partial matching, context | [Analysis](../modules/analysis.md) | Open |
-| Find the key from what is played | Key estimation | [Analysis](../modules/analysis.md) | 5 |
+| **MIDI harmony analyzer**: rootless chords; readings that follow the passage | Wider partial matching, context | [Analysis](../modules/analysis.md) | Open |
+| Follow the key through a passage | Windowed key estimation | [Analysis](../modules/analysis.md) | Open |
 | **Progression composer**: durations; generated variations | Time in progressions; generation rules | [Progressions](../modules/progressions.md) | Open |
 | **Arrangement assistant**: voicings chosen by quality; bass lines, arpeggios | A cost for a voicing; a path over a progression | [Voicings](../modules/voicings.md) | Open |
 

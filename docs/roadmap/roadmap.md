@@ -181,18 +181,49 @@ direct fifths and octaves, bass lines and arpeggio structures: open,
 recorded in [technical debt](technical-debt.md). Durations were not
 needed here and stay deferred.
 
-## Phase 5: tunings and deeper analysis
+## Phase 5: tunings and deeper analysis — done, melody moved out
+
+| Deliverable | State |
+|---|---|
+| Just intonation, Pythagorean, meantone, well temperaments | Done: [Tuning](../modules/tuning.md). `KeyboardTuning` for twelve keys, with five historical temperaments and a just scale built in |
+| Tunings that depend on spelling | Done: `RegularTuning` and the `SpelledTuning` trait |
+| Key estimation from notes | Done: `key::estimate`, from a distribution of pitch classes |
+| Chord-scale relationships | Done: `harmony::scales_for`, with avoid notes |
+| Chord identification with omitted tones (from phase 2) | Done for the fifth, and the eleventh of thirteenth chords: `chord::identify_partial` |
+| Melodic contour, motifs, sequences | Not done: moved to its own phase, below |
+
+**How it was checked.** The temperaments are compared with published
+tables of cents to 0.005 (`tests/temperaments.rs`), and with the ratios
+that define them. Key estimation recovers each of the thirty
+conventional keys from its scale with the tonic triad weighted
+(`tests/analysis.rs`).
+
+**Decisions taken.**
+
+| Question | Decision | Cost |
+|---|---|---|
+| Tunings that depend on spelling | A second trait, `SpelledTuning`, which every `Tuning` also implements | Two entry points; a regular tuning has no frequency for a bare MIDI note |
+| What a twelve-key tuning stores | An offset from equal temperament per pitch class, A fixed | Octaves are pure; no stretch tuning |
+| Reference pitch | Always A4 | A just scale on C has C wherever A puts it |
+| Just intonation | One fixed five-limit scale, movable to any tonic | Not adaptive |
+| Key estimation | Correlation with the Krumhansl–Kessler profiles | Reads a distribution: no order, no modulation |
+| Which omissions are recognized | The fifth; the eleventh of a thirteenth chord | A missing root or third is not found |
+| Avoid notes | A scale note a semitone above a chord tone | Marks the flat ninth of a dominant chord too |
+
+**Moved out.** Melodic contour, motifs and sequences. They need a
+design of their own (what a melody is without time; what counts as the
+same motif), and no consumer has asked for them. Key-aware
+identification (`harmony::identify`) still takes complete chords only.
+
+## Phase 5b: melody
 
 | Deliverable | Notes |
 |---|---|
-| Just intonation, Pythagorean, meantone, well temperaments | Implementations of the existing `Tuning` trait |
-| Tunings that depend on spelling | Needs a decision: see [Future research](research.md) |
-| Key estimation from notes | |
-| Chord-scale relationships | |
-| Melodic contour, motifs, sequences | |
+| A melody as a sequence of pitches | Whether it carries durations is the open question: see [Future research](research.md) |
+| Contour; interval sequence | |
+| Repeated motifs, exact and diatonic; sequences | |
 
-Tunings depend only on phase 1 and can be brought forward if Sonomorph
-needs them earlier.
+Not scheduled. Start it when a consumer needs it.
 
 ## Phase 6: integration and stabilization
 

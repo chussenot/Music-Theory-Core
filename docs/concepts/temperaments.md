@@ -1,6 +1,6 @@
 ---
 title: Temperaments
-description: How pitches become frequencies, what twelve-tone equal temperament is, how cents measure deviation, and which other systems are planned.
+description: How pitches become frequencies, what twelve-tone equal temperament is, how cents measure deviation, and what the other systems trade.
 status: current
 category: concept
 tags:
@@ -103,16 +103,21 @@ ratios, and the tempered ones miss them:
 | Major third | 5:4 | 386.3 | 400 | +13.7 |
 | Minor third | 6:5 | 315.6 | 300 | −15.6 |
 
-Other systems choose differently. They are **not implemented**; the
-table says what each would need from the library.
+Other systems choose differently:
 
-| System | Idea | What it needs |
+| System | Idea | In the library |
 |---|---|---|
-| Other equal divisions (19, 31, 53 tones) | More, smaller equal steps | A pitch type that is not twelve-tone |
-| Pythagorean | Pure fifths stacked along the line of fifths | Frequencies from *spelled* pitches: C♯ ≠ D♭ |
-| Meantone | Fifths narrowed so that major thirds are pure | The same |
-| Just intonation | Pure ratios relative to a tonic | A tonal context: the key |
-| Arbitrary maps (Scala files) | A table of pitches | A table-driven `Tuning` |
+| Pythagorean | Pure fifths stacked along the line of fifths | `RegularTuning::pythagorean`; on twelve keys, `KeyboardTuning::pythagorean` |
+| Meantone | Fifths narrowed so that major thirds are pure | `RegularTuning::meantone`; `KeyboardTuning::quarter_comma_meantone` |
+| Well temperaments | Unequal fifths, every key usable, each with its colour | `KeyboardTuning::werckmeister_iii`, `kirnberger_iii`, `vallotti`, `from_circle_of_fifths` |
+| Just intonation | Pure ratios relative to a tonic | A fixed scale: `KeyboardTuning::just`. Retuning with the harmony is not provided |
+| Other equal divisions (19, 31, 53 tones) | More, smaller equal steps | Not implemented: needs a pitch type that is not twelve-tone |
+| Arbitrary maps (Scala files) | A table of pitches | Twelve notes: `KeyboardTuning::from_cents`. Files are not read |
+
+The price of a pure interval is paid elsewhere. Quarter-comma meantone
+has eight pure major thirds and a fifth, G♯ to E♭, 36 cents wide, called
+the wolf. The well temperaments spread that error unevenly so that no
+key is unusable and each sounds a little different.
 
 Two of those rows explain a design decision. Pythagorean tuning and
 meantone give C♯ and D♭ different frequencies, which is only expressible
@@ -136,8 +141,35 @@ fn main() {
 }
 ```
 
-Today the trait maps an `AbsolutePitch`, which is enough for any tuning
-of the twelve tones. Tunings that depend on the spelling will need a
-second entry point taking a `SpelledPitch`. It is deliberately not there
-yet: the trait will grow when a tuning that needs it is implemented and
-tested, not before. See [Future research](../roadmap/research.md).
+The trait maps an `AbsolutePitch`, which is enough for any tuning of
+twelve keys. Tunings that depend on the spelling have a second trait,
+`SpelledTuning`, which takes a `SpelledPitch`. Every `Tuning` is also a
+`SpelledTuning`, so code that has note names can accept either:
+
+```rust
+use music_theory_core::tuning::{
+    Frequency, KeyboardTuning, RegularTuning, SpelledTuning, TwelveToneEqualTemperament,
+};
+use music_theory_core::{Error, SpelledPitch};
+
+fn sharp_and_flat(tuning: &dyn SpelledTuning) -> Result<(f64, f64), Error> {
+    let sharp: SpelledPitch = "C#4".parse()?;
+    let flat: SpelledPitch = "Db4".parse()?;
+    Ok((tuning.frequency_of(sharp).hertz(), tuning.frequency_of(flat).hertz()))
+}
+
+fn main() -> Result<(), Error> {
+    let a4 = Frequency::A440;
+    // One key, one frequency.
+    let (sharp, flat) = sharp_and_flat(&TwelveToneEqualTemperament::A440)?;
+    assert_eq!(sharp, flat);
+    let (sharp, flat) = sharp_and_flat(&KeyboardTuning::vallotti(a4))?;
+    assert_eq!(sharp, flat);
+    // Two notes, two frequencies.
+    let (sharp, flat) = sharp_and_flat(&RegularTuning::pythagorean(a4))?;
+    assert!(sharp > flat);
+    Ok(())
+}
+```
+
+Reference: [Tuning](../modules/tuning.md).

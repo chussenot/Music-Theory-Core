@@ -34,7 +34,7 @@ split into rows.
 | Respelling with sharps or flats | Implemented | `respell`, `spell` |
 | Line-of-fifths position | Implemented | `NoteName::fifths` |
 | Spelling chosen by key | Implemented | `Key::spell`, `Key::spell_pitch` |
-| Spelling chosen by melodic direction | Deferred | Needs melodic context; phase 5 at the earliest |
+| Spelling chosen by melodic direction | Deferred | Needs melodic context; phase 5b at the earliest |
 | Other naming systems (solfège, German) | Deferred | No consumer needs them |
 | Microtonal accidentals | Deferred | [Research](research.md) |
 
@@ -52,7 +52,7 @@ split into rows.
 | Parsing and formatting of short names | Implemented | `FromStr`, `Display` |
 | Interval class | Implemented | `Interval::interval_class`, `PitchClassSet::interval_vector` |
 | Long names ("minor third") | Deferred | A presentation concern; arguably an application's |
-| Just-intonation ratios | Planned, phase 5 | |
+| Pure intervals and commas in cents; ratio to cents | Implemented | `tuning::Cents` |
 
 ## MIDI
 
@@ -75,7 +75,11 @@ split into rows.
 | Twelve-tone equal temperament, any reference | Implemented | `tuning::TwelveToneEqualTemperament` |
 | Nearest pitch to a frequency, with deviation | Implemented | `nearest_pitch` |
 | An interface for other tunings | Implemented | `tuning::Tuning` |
-| Just intonation, Pythagorean, meantone, well temperaments | Planned, phase 5 | |
+| Pythagorean, quarter-comma meantone, Werckmeister III, Kirnberger III, Vallotti on twelve keys | Implemented | `tuning::KeyboardTuning` |
+| A just scale on any tonic | Implemented | `KeyboardTuning::just`, `transposed_to` |
+| Any twelve-note tuning, from its fifths or its notes | Implemented | `from_circle_of_fifths`, `from_cents` |
+| Tunings that tell G♯ from A♭: Pythagorean, any meantone | Implemented | `tuning::RegularTuning`, `SpelledTuning` |
+| Adaptive just intonation | Deferred | A performance practice, not a table |
 | Equal divisions other than twelve | Deferred | Needs a pitch type that is not twelve-tone |
 | Scala file import | Deferred | The same, plus file parsing |
 | Stretched (inharmonic) tuning | Deferred | Instrument-specific |
@@ -91,7 +95,8 @@ split into rows.
 | Transposition; structural and enharmonic comparison | Implemented |
 | Identification from notes, complete chords | Implemented |
 | Identification ranked and spelled by key | Implemented: `harmony::identify` |
-| Identification with omitted tones (C7 without its fifth) | Planned |
+| Identification with the fifth left out (C7 without its fifth) | Implemented: `chord::identify_partial` |
+| Identification with the root or third left out, or with added tones | Planned |
 | Identification ranked by neighbouring chords | Planned |
 | The `alt` symbol | Deferred: it names a family of chords, not one |
 | Polychords, clusters | Deferred |
@@ -129,7 +134,8 @@ identification.
 | Cadences: authentic, plagal, half, deceptive | Implemented, from pairs of chords |
 | Inversions in Roman numerals (figured bass) | Deferred |
 | Durations, bars and metre in a progression | Deferred |
-| Other substitution rules; pivot chords; chord-scale compatibility | Planned |
+| The scales that go with a chord, with avoid notes | Implemented: `harmony::scales_for` |
+| Other substitution rules; pivot chords | Planned |
 | Generation and variation of progressions | Planned |
 | Augmented sixth chords as named chords | Deferred |
 | Modulation detection | Deferred |
@@ -162,8 +168,9 @@ identification.
 | Harmonic analysis of a chord in a key | Implemented: `harmony::analyze` |
 | Harmonic analysis that follows a progression through changes of key | Planned |
 | Normal form, prime form | Deferred |
-| Key estimation | Planned, phase 5 |
-| Melodic contour and motifs | Planned, phase 5 |
+| Key estimation from a distribution of notes | Implemented: `key::estimate` |
+| Key estimation that follows a passage; modulation | Planned |
+| Melodic contour and motifs | Planned, phase 5b |
 
 ## Crate-level
 

@@ -17,7 +17,7 @@ tags:
 | `pitch` | Letters, accidentals, note names, spelled pitches, pitch classes and sets of them, absolute pitches; spelling and respelling; parsing and formatting of notes | Frequencies, MIDI numbers, anything with a duration |
 | `interval` | Intervals as steps and semitones; quality, number, direction; inversion, reduction, interval class; the arithmetic of transposition | Chord or scale structures built from intervals |
 | `midi` | Note numbers, octave labelling conventions, pitch bend values and ranges | Ports, devices, messages on a wire, timing, channels |
-| `tuning` | Frequencies, cents, the `Tuning` trait, twelve-tone equal temperament | Any temperament not yet implemented; anything about spelling |
+| `tuning` | Frequencies, cents, the `Tuning` and `SpelledTuning` traits, equal temperament, twelve-key temperaments and just scales, regular tunings | Divisions other than twelve; tuning files; choosing a spelling |
 | `chord` | Chord qualities as sets of intervals, chords on a root with an optional bass, inversions, chord symbols, identification from pitch classes | Octaves, doubling and register (a voicing); a chord's role in a key |
 | `scale` | Scale patterns, scales on a tonic, degrees, modes by rotation, identification from pitch classes | Keys and signatures; which scale fits a chord |
 | `key` | Major and minor keys, signatures, related keys, degrees against the major scale, spelling by key | Chords; finding the key from notes |
@@ -46,7 +46,7 @@ does not have to change when they arrive:
 
 | Module | Will own | Builds on |
 |---|---|---|
-| `analysis` | Key estimation, and harmonic analysis that follows a passage. Identification and the reading of one chord already live in `chord`, `scale` and `harmony` | All of the above |
+| `analysis` | Harmonic analysis that follows a passage through changes of key; melody. Identification, key estimation and the reading of one chord already live in `chord`, `scale`, `key` and `harmony` | All of the above |
 
 A module may depend on those listed in its row and below it, never on
 one above. `analysis` is last because it only reads the others.

@@ -201,9 +201,10 @@ fn main() -> Result<(), Error> {
 
 ## Limits
 
-- **Only complete chords are recognized.** C–E–B♭, a seventh chord
-  without its fifth, gives no candidate. Recognizing chords with omitted
-  tones is planned.
+- **`identify` recognizes complete chords.** For C–E–B♭, a seventh
+  chord without its fifth, call
+  [`identify_partial`](../modules/chords.md#with-tones-left-out), which
+  allows a missing fifth. A missing root or third is not recognized.
 - **Only built-in qualities are searched**: the 33 in
   `ChordQuality::NAMED`. A chord outside that list can still be built
   and named from its intervals

@@ -16,7 +16,7 @@ Background: [Temperaments](../concepts/temperaments.md). Reference:
 
 ## Choose a tuning
 
-The implemented tuning is twelve-tone equal temperament. Its reference
+The usual tuning is twelve-tone equal temperament. Its reference
 is the frequency of A4, and you name it.
 
 ```rust
@@ -199,9 +199,48 @@ fn main() -> Result<(), Error> {
 }
 ```
 
-## Not available yet
+## Use another temperament
 
-Just intonation, Pythagorean tuning, meantone, other divisions of the
-octave and tuning tables are planned and not implemented. The
+Anything written against `Tuning` takes a historical temperament or a
+just scale in place of equal temperament:
+
+```rust
+use music_theory_core::midi::{MidiNote, OctaveConvention};
+use music_theory_core::tuning::{Frequency, KeyboardTuning, Tuning};
+use music_theory_core::{Error, NoteName};
+
+/// One frequency per MIDI note.
+fn midi_table(tuning: &dyn Tuning) -> Result<Vec<Frequency>, Error> {
+    (0..=127)
+        .map(|number| {
+            let pitch = MidiNote::new(number)?.to_pitch(OctaveConvention::MIDDLE_C4)?;
+            Ok(tuning.frequency(pitch))
+        })
+        .collect()
+}
+
+fn main() -> Result<(), Error> {
+    let werckmeister = KeyboardTuning::werckmeister_iii(Frequency::new(415.0)?);
+    let table = midi_table(&werckmeister)?;
+    assert_eq!(table[69].hertz(), 415.0);
+
+    // For an engine that retunes by offset: cents per key.
+    let offsets: Vec<f64> = music_theory_core::PitchClassSet::CHROMATIC
+        .iter()
+        .map(|class| werckmeister.deviation(class).value())
+        .collect();
+    assert_eq!(offsets.len(), 12);
+    assert_eq!(offsets[usize::from(NoteName::A.pitch_class().number())], 0.0);
+    Ok(())
+}
+```
+
+When the notes have names and the tuning should tell G♯ from A♭, use a
+[regular tuning](../modules/tuning.md#spelled-pitches-regular-tunings).
+
+## Not available
+
+Divisions of the octave other than twelve, tunings read from files, and
+just intonation that retunes with the harmony are not implemented. The
 [temperaments](../concepts/temperaments.md#why-other-tunings-exist) page
-says what each needs.
+says what each system trades.

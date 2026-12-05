@@ -33,7 +33,7 @@ scales built on it.
 | [Pitch](modules/pitch.md) | Letters, accidentals, note names, spelled pitches, pitch classes, absolute pitches | Implemented |
 | [Intervals](modules/intervals.md) | Spelled intervals, qualities, inversion, transposition | Implemented |
 | [MIDI](modules/midi.md) | Note numbers under an explicit octave convention, pitch bend | Implemented |
-| [Tuning](modules/tuning.md) | Frequencies, cents, twelve-tone equal temperament | Implemented |
+| [Tuning](modules/tuning.md) | Frequencies, cents, equal temperament, historical temperaments, just scales, regular tunings | Implemented |
 | [Chords](modules/chords.md) | Chord qualities, chord symbols, inversions, identification from notes | Implemented |
 | [Scales](modules/scales.md) | Scale patterns, degrees, modes, identification from notes | Implemented |
 | [Keys](modules/keys.md) | Major and minor keys, signatures, related keys, degrees, spelling by key | Implemented |

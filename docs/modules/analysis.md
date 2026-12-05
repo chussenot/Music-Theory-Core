@@ -26,13 +26,15 @@ the thing it recognizes, and this page is the map.
 | A chord's reading in a key: numeral, source, function | [`harmony::analyze`](harmony.md#analysis) | Implemented |
 | Cadences in a progression | [`Progression::cadences`](progressions.md#cadences) | Implemented, from pairs of chords |
 | Scale identification | [`scale::identify`](scales.md#identification) | Implemented |
-| Chords with omitted or added tones | | Planned |
+| Chords with the fifth, or the eleventh of a thirteenth chord, left out | [`chord::identify_partial`](chords.md#with-tones-left-out) | Implemented |
+| Chords with other omissions, or with added tones | | Planned |
 | Readings that use the neighbouring chords | | Planned |
-| Tonal centre and key estimation | | Planned, phase 5 |
+| Key estimation from a distribution of notes | [`key::estimate`](keys.md#finding-the-key) | Implemented |
+| Key estimation that follows a passage | | Planned |
 | Harmonic analysis of a progression, following changes of key | | Planned |
-| Chord-scale relationships | | Planned, phase 5 |
+| The scales that go with a chord, with avoid notes | [`harmony::scales_for`](harmony.md#scales-for-a-chord) | Implemented |
 | Voice-leading distance and motion checks | [`voicing`](voicings.md#voice-leading) | Implemented for a pair of voicings |
-| Melodic contour | | Planned, phase 5 |
+| Melodic contour, motifs, sequences | | Planned |
 | Set-theory forms (normal form, prime form, inversion) | | Deferred |
 
 Task-oriented introduction:

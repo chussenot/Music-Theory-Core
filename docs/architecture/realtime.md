@@ -32,6 +32,10 @@ no heap.
 | `TwelveToneEqualTemperament::nearest_pitch` | about 12 ns |
 | `PitchBend::from_cents` | about 13 ns |
 | `Tuning::frequency` (equal temperament) | about 16 ns |
+| `KeyboardTuning::frequency` | about 6 ns |
+| `RegularTuning::frequency_of` | about 16 ns |
+| `KeyboardTuning::nearest_pitch` | about 230 ns |
+| Building a `KeyboardTuning` | about 55 ns |
 | `Scale::pitch_at` | about 11 ns |
 | `ScalePattern::mode` | about 13 ns |
 | `Chord::transpose` | about 40 ns |
@@ -64,15 +68,13 @@ allocate either.
 | `chord::identify`, `scale::identify` | Search the built-in tables and return a `Vec`: about 250 ns and 650 ns. |
 | `harmony::analyze`, `identify`, `borrowed_chords` | Return a `Vec`: `analyze` takes about 500 ns. |
 | Anything on `Progression` | It owns a `Vec`: building, parsing and `chords_in` allocate. |
+| `chord::identify_partial`, `key::estimate`, `harmony::scales_for` | Return a `Vec`: about 0.5 µs, 1.2 µs and 0.8 µs. |
 | `voicing::Search`, `voicing::check` | Return a `Vec`. A search takes from microseconds to about a millisecond, bounded by its [budget](../modules/voicings.md#cost-and-bounds). |
 
 Writing a value with `write!` into a preallocated buffer does not
 allocate: the `Display` implementations write piece by piece. That is
 still text formatting, and rarely belongs in a callback.
 
-The planned operations (key estimation) will also
-search, allocate their results, and take time that depends on the input.
-They will be listed here as control-thread operations when they exist.
 
 ## The intended split
 

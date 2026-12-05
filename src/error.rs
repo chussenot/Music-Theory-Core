@@ -146,6 +146,10 @@ pub enum Error {
     /// voicing cannot have: see
     /// [`Voicing::new`](crate::voicing::Voicing::new) for the rules.
     InvalidVoicing,
+    /// Sizes that do not form a tuning: see the constructors of
+    /// [`KeyboardTuning`](crate::tuning::KeyboardTuning) and
+    /// [`RegularTuning`](crate::tuning::RegularTuning) for the rules.
+    InvalidTuning,
 }
 
 impl Error {
@@ -177,6 +181,7 @@ impl fmt::Display for Error {
             Self::InvalidScalePattern => f.write_str("the intervals do not form a scale pattern"),
             Self::InvalidChordQuality => f.write_str("the intervals do not form a chord quality"),
             Self::InvalidVoicing => f.write_str("the pitches do not form a voicing"),
+            Self::InvalidTuning => f.write_str("the sizes do not form a tuning"),
         }
     }
 }
