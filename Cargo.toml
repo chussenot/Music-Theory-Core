@@ -1,0 +1,40 @@
+[package]
+name = "music-theory-core"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+license = "MIT"
+description = "Musical knowledge and transformations: spelled pitches, intervals, MIDI conversion and tuning, with no audio and no device I/O"
+repository = "https://github.com/chussenot/Music-Theory-Core"
+readme = "README.md"
+keywords = ["music", "theory", "pitch", "interval", "midi"]
+categories = ["multimedia::audio", "mathematics"]
+# `docs/` stays in the package: its pages are compiled as doctests.
+exclude = ["/mkdocs.yml", "/.github", "/requirements-docs.txt"]
+
+# No runtime dependency: the library is arithmetic on small `Copy` types,
+# and a consumer (an audio engine, a studio) should not inherit a
+# dependency tree from its music theory.
+[dependencies]
+
+[dev-dependencies]
+# Property tests: round trips and algebraic laws over generated pitches
+# and intervals, checked against oracles the implementation does not use.
+proptest = "1"
+# Benchmarks of the primitives a consumer calls often.
+criterion = { version = "0.5", default-features = false, features = ["cargo_bench_support"] }
+
+[[bench]]
+name = "primitives"
+harness = false
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"
+
+[lints.clippy]
+# The conversions between integer widths are the heart of this crate:
+# each one is either lossless (`From`) or range-checked.
+cast_possible_truncation = "warn"
+cast_possible_wrap = "warn"
+cast_sign_loss = "warn"
