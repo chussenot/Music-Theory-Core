@@ -1,6 +1,6 @@
 ---
 title: Analyzing Chords
-description: Reading the interval structure of a group of notes and matching it against chord patterns, ahead of the planned analysis module.
+description: How to name the chord a set of notes makes, starting from note names or MIDI input, and how to handle more than one answer.
 status: current
 category: guide
 tags:
@@ -11,217 +11,204 @@ tags:
 
 # Analyzing chords
 
-!!! warning "No identification API yet"
-    Chord identification is part of the planned
-    [analysis module](../modules/analysis.md). This guide shows the
-    reasoning with the implemented API, so that the approach, and its
-    limits, are clear. The helper functions are yours to copy; none is
-    part of the library.
+How to go from notes to a chord name. The reverse direction is
+[Building chords](building-chords.md).
 
-## Step 1: the structure above a candidate root
+## The short version
 
-Take one note as the root and measure the interval up to each of the
-others. `NoteName::interval_to` always measures upwards, which is what a
-chord structure is.
+Collect the pitch classes, say which one is lowest, and ask.
 
 ```rust
-use music_theory_core::{Error, Interval, NoteName};
-
-/// The intervals from `root` up to each note, narrowest first.
-fn structure_above(root: NoteName, notes: &[NoteName]) -> Vec<Interval> {
-    let mut intervals: Vec<Interval> = notes.iter().map(|&note| root.interval_to(note)).collect();
-    intervals.sort_by_key(|interval| interval.semitones());
-    intervals
-}
+use music_theory_core::chord::identify;
+use music_theory_core::{Error, NoteName, PitchClassSet, SpellingPreference};
 
 fn main() -> Result<(), Error> {
-    let notes: Vec<NoteName> = ["E", "G", "C"]
-        .into_iter()
-        .map(str::parse)
-        .collect::<Result<_, _>>()?;
-
-    let above_c: Vec<String> = structure_above(NoteName::C, &notes)
+    let notes: PitchClassSet = [NoteName::E, NoteName::G, NoteName::B, NoteName::D]
         .iter()
-        .map(ToString::to_string)
+        .map(|name| name.pitch_class())
         .collect();
-    assert_eq!(above_c, ["P1", "M3", "P5"]); // a major triad on C
+    let candidates = identify(notes, Some(NoteName::E.pitch_class()));
 
-    let above_e: Vec<String> = structure_above(NoteName::E, &notes)
-        .iter()
-        .map(ToString::to_string)
-        .collect();
-    assert_eq!(above_e, ["P1", "m3", "m6"]); // not a stack of thirds
+    let best = candidates[0].chord(SpellingPreference::Sharps)?;
+    assert_eq!(best.to_string(), "Em7");
     Ok(())
 }
 ```
 
-Read from C, the notes are root, major third, perfect fifth. Read from
-E, there is a sixth where a fifth should be. So the chord is C major,
-and since E is the lowest note played, it is in first inversion.
+## There is often more than one answer
 
-## Step 2: match every candidate root
-
-Try each note as the root and compare against known structures. Keep
-every match: there may be more than one.
+The same notes can be several chords. `identify` returns all of them and
+ranks them; it never picks silently.
 
 ```rust
-use music_theory_core::{Error, Interval, NoteName};
+use music_theory_core::chord::identify;
+use music_theory_core::{Error, NoteName, PitchClass, PitchClassSet, SpellingPreference};
 
-fn structure_above(root: NoteName, notes: &[NoteName]) -> Vec<Interval> {
-    let mut intervals: Vec<Interval> = notes.iter().map(|&note| root.interval_to(note)).collect();
-    intervals.sort_by_key(|interval| interval.semitones());
-    intervals
-}
-
-/// Every reading of `notes` as one of `patterns`: (root, pattern name).
-fn identify(
-    notes: &[NoteName],
-    patterns: &[(&'static str, Vec<Interval>)],
-) -> Vec<(NoteName, &'static str)> {
-    let mut readings = Vec::new();
-    for &root in notes {
-        let structure = structure_above(root, notes);
-        for (name, pattern) in patterns {
-            if &structure == pattern {
-                readings.push((root, *name));
-            }
-        }
-    }
-    readings
+fn readings(notes: PitchClassSet, bass: Option<PitchClass>) -> Result<Vec<String>, Error> {
+    identify(notes, bass)
+        .into_iter()
+        .map(|candidate| candidate.chord(SpellingPreference::Flats).map(|c| c.to_string()))
+        .collect()
 }
 
 fn main() -> Result<(), Error> {
-    let pattern = |text: &str| -> Result<Vec<Interval>, Error> {
-        text.split_whitespace().map(str::parse).collect()
-    };
-    let patterns = [
-        ("major", pattern("P1 M3 P5")?),
-        ("minor", pattern("P1 m3 P5")?),
-        ("major sixth", pattern("P1 M3 P5 M6")?),
-        ("minor seventh", pattern("P1 m3 P5 m7")?),
-    ];
-    let notes = |text: &str| -> Result<Vec<NoteName>, Error> {
-        text.split_whitespace().map(str::parse).collect()
-    };
+    let notes: PitchClassSet = [NoteName::C, NoteName::E, NoteName::G, NoteName::A]
+        .iter()
+        .map(|name| name.pitch_class())
+        .collect();
 
-    // One reading.
-    let readings = identify(&notes("E G C")?, &patterns);
-    assert_eq!(readings, [(NoteName::C, "major")]);
-
-    // Two readings of the same four notes.
-    let readings = identify(&notes("C E G A")?, &patterns);
-    assert_eq!(readings, [(NoteName::C, "major sixth"), (NoteName::A, "minor seventh")]);
+    // The bass decides which reading comes first.
+    assert_eq!(readings(notes, Some(NoteName::C.pitch_class()))?, ["C6", "Am7/C"]);
+    assert_eq!(readings(notes, Some(NoteName::A.pitch_class()))?, ["Am7", "C6/A"]);
+    // Without a bass, the more common quality does.
+    assert_eq!(readings(notes, None)?, ["Am7", "C6"]);
     Ok(())
 }
 ```
 
-C E G A is both C major sixth and A minor seventh. Neither is wrong.
-Which one a listener hears depends on the bass, on what came before, and
-on the key. A function returning one name would have to guess; this is
-why the planned API returns ranked candidates.
+The ranking rules are fixed and documented on the
+[module page](../modules/chords.md#identification). An application that
+knows more (the key, the previous chord) should use that knowledge to
+choose among the candidates.
 
-## Step 3: the inversion
-
-The inversion is where the bass, the lowest sounding note, falls in the
-structure. That needs octaves, so use `SpelledPitch` and its ordering.
+Symmetric chords have a reading on each of their tones:
 
 ```rust
-use music_theory_core::{Error, Interval, NoteName, SpelledPitch};
+use music_theory_core::chord::identify;
+use music_theory_core::{Error, NoteName, PitchClassSet, SpellingPreference};
 
 fn main() -> Result<(), Error> {
-    let played: Vec<SpelledPitch> = ["G3", "C4", "E4"]
+    let notes: PitchClassSet = [NoteName::C, NoteName::E, "G#".parse()?]
+        .iter()
+        .map(|name: &NoteName| name.pitch_class())
+        .collect();
+    let symbols: Vec<String> = identify(notes, None)
         .into_iter()
-        .map(str::parse)
+        .map(|candidate| candidate.chord(SpellingPreference::Sharps).map(|c| c.to_string()))
         .collect::<Result<_, _>>()?;
-    let root = NoteName::C; // from step 2
-
-    let bass = played.iter().min().expect("not empty").name();
-    let position = root.interval_to(bass);
-    let inversion = match position {
-        Interval::PERFECT_UNISON => "root position",
-        Interval::MAJOR_THIRD | Interval::MINOR_THIRD => "first inversion",
-        Interval::PERFECT_FIFTH => "second inversion",
-        _ => "other bass",
-    };
-    assert_eq!(inversion, "second inversion");
+    assert_eq!(symbols, ["Caug", "Eaug", "G#aug"]);
     Ok(())
 }
 ```
 
 ## Starting from MIDI input
 
-Notes from a keyboard have no spelling. Two routes:
-
-**Compare by sound.** Reduce everything to semitones above the candidate
-root and compare with the patterns' semitones. This always works, and
-tells you the chord's sound but not its spelling.
+Held keys are note numbers. The lowest is the bass; all of them, reduced
+to pitch classes, are the notes.
 
 ```rust
+use music_theory_core::chord::{identify, Chord};
 use music_theory_core::midi::MidiNote;
-use music_theory_core::{Error, Interval, PitchClass};
+use music_theory_core::{Error, PitchClassSet, SpellingPreference};
+
+/// The most likely chord for the keys held down, if they make one.
+fn chord_for(held: &[u8], preference: SpellingPreference) -> Result<Option<Chord>, Error> {
+    let mut notes = PitchClassSet::EMPTY;
+    for &number in held {
+        notes = notes.with(MidiNote::new(number)?.pitch_class());
+    }
+    let bass = match held.iter().min() {
+        Some(&lowest) => Some(MidiNote::new(lowest)?.pitch_class()),
+        None => None,
+    };
+    identify(notes, bass).first().map(|candidate| candidate.chord(preference)).transpose()
+}
 
 fn main() -> Result<(), Error> {
-    let held = [MidiNote::new(61)?, MidiNote::new(65)?, MidiNote::new(68)?];
-    let classes: Vec<PitchClass> = held.iter().map(|note| note.pitch_class()).collect();
+    // E3 G3 C4 E4: C major, first inversion, with the E doubled.
+    let chord = chord_for(&[52, 55, 60, 64], SpellingPreference::Flats)?.expect("a chord");
+    assert_eq!(chord.to_string(), "C/E");
 
-    let major = [Interval::PERFECT_UNISON, Interval::MAJOR_THIRD, Interval::PERFECT_FIFTH];
-    let wanted: Vec<u8> = major
-        .iter()
-        .map(|interval| interval.semitones().rem_euclid(12) as u8)
-        .collect();
+    // Bb2 D3 F3 Ab3.
+    let chord = chord_for(&[46, 50, 53, 56], SpellingPreference::Flats)?.expect("a chord");
+    assert_eq!(chord.to_string(), "Bb7");
 
-    let root = classes.iter().copied().find(|&root| {
-        let mut above: Vec<u8> = classes.iter().map(|&class| root.semitones_up_to(class)).collect();
-        above.sort_unstable();
-        above == wanted
-    });
-    assert_eq!(root.map(PitchClass::number), Some(1)); // a major triad on pitch class 1
+    // Three adjacent keys are not a built-in chord.
+    assert_eq!(chord_for(&[60, 61, 62], SpellingPreference::Flats)?, None);
     Ok(())
 }
 ```
 
-**Then spell from the root.** Once a root and a structure are known, the
-spelling follows from one decision only, the name of the root. The other
-tones are reached by intervals:
+No octave convention is involved: pitch classes do not have one. A MIDI
+note has no spelling either, so the caller says whether black keys are
+sharps or flats. The chord then spells its own tones: B♭7 has an A♭, and
+with `Sharps` the same keys give A♯7 with a G♯.
+
+## Starting from written notes
+
+When the notes are spelled, the spelling is evidence. Take the candidate
+whose own tones match what is written.
 
 ```rust
-use music_theory_core::{Error, Interval, NoteName, PitchClass, SpellingPreference};
+use music_theory_core::chord::{identify, Chord};
+use music_theory_core::{Error, NoteName, SpellingPreference};
+
+/// The readings of `written` whose chord tones are spelled as written.
+fn spelled_readings(written: &[NoteName]) -> Result<Vec<Chord>, Error> {
+    let notes = written.iter().map(|name| name.pitch_class()).collect();
+    let bass = written.first().map(|name| name.pitch_class());
+    let mut matching = Vec::new();
+    for candidate in identify(notes, bass) {
+        for preference in [SpellingPreference::Sharps, SpellingPreference::Flats] {
+            let chord = candidate.chord(preference)?;
+            if written.iter().all(|&name| chord.contains(name)) && !matching.contains(&chord) {
+                matching.push(chord);
+            }
+        }
+    }
+    Ok(matching)
+}
 
 fn main() -> Result<(), Error> {
-    let root_class = PitchClass::from_semitones(1);
-    let major = [Interval::PERFECT_UNISON, Interval::MAJOR_THIRD, Interval::PERFECT_FIFTH];
-
-    let spell = |preference| -> Result<Vec<String>, Error> {
-        let root: NoteName = root_class.spell(preference);
-        major
-            .iter()
-            .map(|&interval| root.transpose(interval).map(|tone| tone.to_string()))
-            .collect()
+    let parse = |names: &str| -> Result<Vec<NoteName>, Error> {
+        names.split(' ').map(str::parse).collect()
     };
-    assert_eq!(spell(SpellingPreference::Flats)?, ["Db", "F", "Ab"]);
-    assert_eq!(spell(SpellingPreference::Sharps)?, ["C#", "E#", "G#"]);
+    // The same keys, written two ways, are two different chords.
+    let sharp: Vec<String> =
+        spelled_readings(&parse("F# A# C#")?)?.iter().map(|chord| chord.to_string()).collect();
+    assert_eq!(sharp, ["F#"]);
+    let flat: Vec<String> =
+        spelled_readings(&parse("Gb Bb Db")?)?.iter().map(|chord| chord.to_string()).collect();
+    assert_eq!(flat, ["Gb"]);
     Ok(())
 }
 ```
 
-D♭ major and C♯ major are both correct spellings of those three keys.
-Choosing between them is a question about the key, which the planned
-[keys module](../modules/keys.md) will answer.
+## Comparing chords
 
-## The limits of this approach
+To ask whether two chords are the same thing, decide what "same" means.
 
-The exact matching above is deliberately simple, and real input breaks
-it:
+```rust
+use music_theory_core::chord::Chord;
+use music_theory_core::Error;
 
-| Real input | What exact matching does |
-|---|---|
-| Doubled notes (C E G C) | Fails unless duplicates are removed first |
-| Omitted fifth (C E B♭ for C7) | No match |
-| An added passing note | No match |
-| Symmetric chords (augmented, diminished seventh) | Several roots match equally |
-| Enharmonic input spelled "wrongly" (C E A♭ for C augmented) | No match on spelled comparison |
+fn main() -> Result<(), Error> {
+    let (a, b): (Chord, Chord) = ("C#m7".parse()?, "Dbm7".parse()?);
+    // Written differently.
+    assert_ne!(a, b);
+    // Sounding the same.
+    assert!(a.is_enharmonic_with(b));
+    // The same kind of chord.
+    assert_eq!(a.quality(), b.quality());
 
-Handling these means scoring partial matches and ranking the results,
-which is what the planned module is for. Until then, compare by sound
-when input is unspelled, deduplicate pitch classes first, and treat the
-result as a set of readings.
+    // How many notes two chords share: useful for smooth changes.
+    let (c, am): (Chord, Chord) = ("C".parse()?, "Am".parse()?);
+    let shared = c.pitch_class_set() & am.pitch_class_set();
+    assert_eq!(shared.len(), 2);
+    Ok(())
+}
+```
+
+## Limits
+
+- **Only complete chords are recognized.** C–E–B♭, a seventh chord
+  without its fifth, gives no candidate. Recognizing chords with omitted
+  tones is planned.
+- **Only built-in qualities are searched**: the 33 in
+  `ChordQuality::NAMED`. A chord outside that list can still be built
+  and named from its intervals
+  ([Building chords](building-chords.md#from-intervals)).
+- **No context.** The ranking does not know the key or the neighbouring
+  chords. That arrives with [harmony](../modules/harmony.md).
+- **It allocates.** `identify` returns a `Vec`; call it when the held
+  notes change, on a control thread.

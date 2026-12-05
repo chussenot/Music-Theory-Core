@@ -15,7 +15,8 @@ tags:
     The [voicing module](../modules/voicings.md) is planned. A voicing
     is a list of pitches, lowest first, and pitches are implemented;
     this guide shows what follows from that. The helper functions are
-    yours to copy; none is part of the library.
+    yours to copy; none is part of the library. The tones to place come
+    from a [`Chord`](../modules/chords.md).
 
 ## A voicing is pitches in order
 

@@ -143,7 +143,8 @@ leaves it; `checked_add` and `checked_sub` return `None`.
 
 - Spelling an interval from a bare number of semitones. Three semitones
   may be a minor third or an augmented second; choosing needs a context.
-  Planned with [Analysis](analysis.md).
+  A [chord](chords.md) or [scale](scales.md) is such a context; a key
+  will be another.
 - Chord and scale structures made of intervals: [Chords](chords.md),
   [Scales](scales.md).
 - Interval sizes in cents in other tunings: [Tuning](tuning.md).

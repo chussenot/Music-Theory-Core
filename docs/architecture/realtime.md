@@ -32,6 +32,10 @@ no heap.
 | `TwelveToneEqualTemperament::nearest_pitch` | about 12 ns |
 | `PitchBend::from_cents` | about 13 ns |
 | `Tuning::frequency` (equal temperament) | about 16 ns |
+| `Scale::pitch_at` | about 11 ns |
+| `ScalePattern::mode` | about 13 ns |
+| `Chord::transpose` | about 40 ns |
+| Building a seven-note scale or a chord and reading its notes | about 80 ns |
 
 The figures come from `cargo bench` on one development machine. They
 show the order of magnitude and are there to be compared across
@@ -39,7 +43,8 @@ revisions, not quoted.
 
 Fallible operations in this list return `Result<_, Error>`. The error
 variants they can produce (`OutOfRange`, `InvalidInterval`,
-`InvalidFrequency`) hold no heap data, so an error on this path does not
+`InvalidFrequency`, `InvalidScalePattern`, `InvalidChordQuality`) hold
+no heap data, so an error on this path does not
 allocate either.
 
 ## Not for an audio thread
@@ -49,15 +54,15 @@ allocate either.
 | `str::parse` into any type | Reads text; on failure the error owns a copy of the input. |
 | `to_string`, `format!` | Allocates a `String`. |
 | Constructing `Error::Parse` | Allocates. |
+| `chord::identify`, `scale::identify` | Search the built-in tables and return a `Vec`: about 250 ns and 650 ns. |
 
 Writing a value with `write!` into a preallocated buffer does not
 allocate: the `Display` implementations write piece by piece. That is
 still text formatting, and rarely belongs in a callback.
 
-The planned analysis operations (chord identification, scale search,
-key estimation, voicing generation) will search, allocate their results,
-and take time that depends on the input. They will be documented here as
-control-thread operations when they exist.
+The planned operations (key estimation, voicing generation) will also
+search, allocate their results, and take time that depends on the input.
+They will be listed here as control-thread operations when they exist.
 
 ## The intended split
 
@@ -83,13 +88,12 @@ reference changes, and indexes it on the audio thread. `frequency` calls
 
 ## What guarantees this
 
-- The pitch and interval types contain no pointer: their sizes are
-  asserted in `tests/pitch.rs` and `tests/interval.rs`.
+- The value types contain no pointer: their sizes are asserted in the
+  tests of each module (a `Chord` is 38 bytes, a `Scale` 52).
 - `unsafe` is forbidden in the crate, and there is no global or
   thread-local state.
+- `tests/allocation.rs` runs the operations of the first table, and
+  formatting into a fixed buffer, under an allocator that counts, and
+  asserts that the count stays at zero.
 - The benchmarks in `benches/primitives.rs` cover each row of the first
   table.
-
-What is not yet guaranteed mechanically is the absence of allocation: no
-test runs these operations under an allocator that counts. That is
-listed under [technical debt](../roadmap/technical-debt.md).

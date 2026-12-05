@@ -1,6 +1,6 @@
 ---
 title: Working with Scales
-description: Building scales and modes from interval patterns and mapping scale degrees to notes, ahead of the planned scale module.
+description: How to build scales, read their notes and degrees, map scale steps to pitches across octaves, and work with modes.
 status: current
 category: guide
 tags:
@@ -11,200 +11,239 @@ tags:
 
 # Working with scales
 
-!!! warning "No scale type yet"
-    The [scale module](../modules/scales.md) is planned. This guide
-    shows what the implemented API already does: a scale is a list of
-    intervals above a tonic. The helper functions are yours to copy;
-    none is part of the library.
+How to get the notes of a scale and use them. For the model behind it,
+see [Scale structures](../concepts/scale-structures.md); for the API,
+the [scale module](../modules/scales.md).
 
 ## A scale from a tonic
 
 ```rust
-use music_theory_core::{Error, Interval, NoteName};
-
-const NATURAL_MINOR: [Interval; 7] = [
-    Interval::PERFECT_UNISON,
-    Interval::MAJOR_SECOND,
-    Interval::MINOR_THIRD,
-    Interval::PERFECT_FOURTH,
-    Interval::PERFECT_FIFTH,
-    Interval::MINOR_SIXTH,
-    Interval::MINOR_SEVENTH,
-];
-
-fn scale<const N: usize>(tonic: NoteName, pattern: [Interval; N]) -> Result<[NoteName; N], Error> {
-    let mut notes = [tonic; N];
-    for (note, interval) in notes.iter_mut().zip(pattern) {
-        *note = tonic.transpose(interval)?;
-    }
-    Ok(notes)
-}
+use music_theory_core::scale::{Scale, ScalePattern};
+use music_theory_core::{Error, NoteName};
 
 fn main() -> Result<(), Error> {
-    let c_minor = scale(NoteName::C, NATURAL_MINOR)?;
-    assert_eq!(c_minor.map(|n| n.to_string()), ["C", "D", "Eb", "F", "G", "Ab", "Bb"]);
-
-    let g_sharp_minor = scale(NoteName::G_SHARP, NATURAL_MINOR)?;
-    assert_eq!(
-        g_sharp_minor.map(|n| n.to_string()),
-        ["G#", "A#", "B", "C#", "D#", "E", "F#"]
-    );
+    let scale = Scale::new(NoteName::A, ScalePattern::MAJOR)?;
+    let notes: Vec<String> = scale.notes().map(|note| note.to_string()).collect();
+    assert_eq!(notes, ["A", "B", "C#", "D", "E", "F#", "G#"]);
     Ok(())
 }
 ```
 
-## Common patterns
-
-| Scale | Pattern above the tonic |
-|---|---|
-| Major (Ionian) | P1 M2 M3 P4 P5 M6 M7 |
-| Natural minor (Aeolian) | P1 M2 m3 P4 P5 m6 m7 |
-| Harmonic minor | P1 M2 m3 P4 P5 m6 M7 |
-| Melodic minor, ascending | P1 M2 m3 P4 P5 M6 M7 |
-| Dorian | P1 M2 m3 P4 P5 M6 m7 |
-| Phrygian | P1 m2 m3 P4 P5 m6 m7 |
-| Lydian | P1 M2 M3 A4 P5 M6 M7 |
-| Mixolydian | P1 M2 M3 P4 P5 M6 m7 |
-| Locrian | P1 m2 m3 P4 d5 m6 m7 |
-| Major pentatonic | P1 M2 M3 P5 M6 |
-| Minor pentatonic | P1 m3 P4 P5 m7 |
-| Blues | P1 m3 P4 d5 P5 m7 |
-| Whole tone | P1 M2 M3 A4 A5 m7 |
-
-The whole-tone and blues rows show one of several accepted spellings;
-see [why](../concepts/scale-structures.md#scales-that-do-not-fit-seven-letters).
-
-Patterns can be written as text:
+The pattern can come from its name, for instance from a configuration
+file or a menu:
 
 ```rust
-use music_theory_core::{Error, Interval, NoteName};
+use music_theory_core::scale::{Scale, ScalePattern};
+use music_theory_core::Error;
 
 fn main() -> Result<(), Error> {
-    let harmonic_minor: Vec<Interval> = "P1 M2 m3 P4 P5 m6 M7"
-        .split_whitespace()
-        .map(str::parse)
-        .collect::<Result<_, _>>()?;
-    let notes: Vec<String> = harmonic_minor
-        .iter()
-        .map(|&interval| NoteName::A.transpose(interval).map(|n| n.to_string()))
-        .collect::<Result<_, _>>()?;
-    assert_eq!(notes, ["A", "B", "C", "D", "E", "F", "G#"]);
+    let pattern: ScalePattern = "harmonic minor".parse()?;
+    let scale = Scale::new("C".parse()?, pattern)?;
+    assert_eq!(scale.to_string(), "C harmonic minor");
+
+    // Every built-in pattern, for a menu.
+    let names: Vec<&str> = ScalePattern::NAMED.iter().map(|&(name, _)| name).collect();
+    assert_eq!(&names[..4], ["major", "natural minor", "harmonic minor", "melodic minor"]);
     Ok(())
 }
 ```
 
-## From steps instead of intervals
+The built-in patterns are listed in
+[Supported scales](../reference/scales.md).
 
-Scales are often described by the steps between neighbours: the major
-scale is whole, whole, half, whole, whole, whole, half. As intervals,
-a whole step is a major second and a diatonic half step is a minor
-second; walking them gives the same scale.
+## Correct spelling on every tonic
+
+Because a pattern is made of intervals, each tonic gets the accidentals
+its key signature would have.
 
 ```rust
-use music_theory_core::{Error, Interval, NoteName};
+use music_theory_core::scale::{Scale, ScalePattern};
+use music_theory_core::Error;
 
 fn main() -> Result<(), Error> {
-    const W: Interval = Interval::MAJOR_SECOND;
-    const H: Interval = Interval::MINOR_SECOND;
+    let spell = |tonic: &str, pattern| -> Result<String, Error> {
+        let scale = Scale::new(tonic.parse()?, pattern)?;
+        Ok(scale.notes().map(|note| note.to_string()).collect::<Vec<_>>().join(" "))
+    };
+    assert_eq!(spell("F#", ScalePattern::MAJOR)?, "F# G# A# B C# D# E#");
+    assert_eq!(spell("Gb", ScalePattern::MAJOR)?, "Gb Ab Bb Cb Db Eb F");
+    assert_eq!(spell("G#", ScalePattern::HARMONIC_MINOR)?, "G# A# B C# D# E F##");
+    Ok(())
+}
+```
 
-    let mut note = NoteName::B_FLAT;
-    let mut notes = vec![note.to_string()];
-    for step in [W, W, H, W, W, W] {
-        note = note.transpose(step)?;
-        notes.push(note.to_string());
-    }
-    assert_eq!(notes, ["Bb", "C", "D", "Eb", "F", "G", "A"]);
+F♯ major and G♭ major are the same keys on a piano and different scales
+on paper; the library gives whichever was asked for.
+
+## Degrees
+
+```rust
+use music_theory_core::scale::{Scale, ScalePattern};
+use music_theory_core::{Error, NoteName};
+
+fn main() -> Result<(), Error> {
+    let scale = Scale::new(NoteName::D, ScalePattern::MAJOR)?;
+    // The dominant: degree 5.
+    assert_eq!(scale.note(5), Some(NoteName::A));
+    // Which degree is F sharp?
+    assert_eq!(scale.degree_of(NoteName::F_SHARP), Some(3));
+    assert_eq!(scale.note(8), None);
     Ok(())
 }
 ```
 
 ## Scale degrees over several octaves
 
-A pad grid or a step sequencer addresses a scale by step number: step 0
-is the tonic, step 7 the tonic an octave up, and so on. With a pattern
-and octave arithmetic on intervals:
+A keyboard locked to a scale, a pad grid or a step sequencer needs
+"the *n*-th note of the scale, counting on through the octaves".
+`pitch_at` does that: offset 0 is the tonic in the octave given.
 
 ```rust
 use music_theory_core::midi::{MidiNote, OctaveConvention};
-use music_theory_core::{Error, Interval, SpelledPitch};
-
-/// The pitch `step` scale steps above `tonic`, continuing into higher
-/// octaves.
-fn degree(tonic: SpelledPitch, pattern: &[Interval], step: usize) -> Result<SpelledPitch, Error> {
-    let mut interval = pattern[step % pattern.len()];
-    for _ in 0..step / pattern.len() {
-        interval = interval + Interval::PERFECT_OCTAVE;
-    }
-    tonic.transpose(interval)
-}
+use music_theory_core::scale::{Scale, ScalePattern};
+use music_theory_core::{Error, NoteName};
 
 fn main() -> Result<(), Error> {
-    let minor_pentatonic: [Interval; 5] = [
-        Interval::PERFECT_UNISON,
-        Interval::MINOR_THIRD,
-        Interval::PERFECT_FOURTH,
-        Interval::PERFECT_FIFTH,
-        Interval::MINOR_SEVENTH,
-    ];
-    let tonic: SpelledPitch = "A2".parse()?;
+    let scale = Scale::new(NoteName::C, ScalePattern::MINOR_PENTATONIC)?;
 
-    // Eight pads in a row.
-    let pads: Vec<String> = (0..8)
-        .map(|step| degree(tonic, &minor_pentatonic, step).map(|p| p.to_string()))
-        .collect::<Result<_, _>>()?;
-    assert_eq!(pads, ["A2", "C3", "D3", "E3", "G3", "A3", "C4", "D4"]);
-
-    // And the note numbers to play.
-    let numbers: Vec<u8> = (0..8)
-        .map(|step| {
-            let pitch = degree(tonic, &minor_pentatonic, step)?;
-            Ok(MidiNote::from_pitch(pitch, OctaveConvention::MIDDLE_C4)?.number())
+    // Eight pads from C3.
+    let pads: Vec<u8> = (0..8)
+        .map(|pad| {
+            let pitch = scale.pitch_at(3, pad)?;
+            MidiNote::from_pitch(pitch, OctaveConvention::MIDDLE_C4).map(MidiNote::number)
         })
-        .collect::<Result<_, Error>>()?;
-    assert_eq!(numbers, [45, 48, 50, 52, 55, 57, 60, 62]);
+        .collect::<Result<_, _>>()?;
+    assert_eq!(pads, [48, 51, 53, 55, 58, 60, 63, 65]);
+
+    // Negative offsets go below the tonic.
+    assert_eq!(scale.pitch_at(3, -1)?.to_string(), "Bb2");
     Ok(())
 }
 ```
 
-Changing the root transposes every pad; changing the pattern changes
-the scale. The pads keep proper note names for display, which an array
-of semitone offsets cannot give.
+The octave number follows scientific pitch notation and changes at C,
+whatever the tonic: in A minor from A3, the third note is C4.
 
 ## Is a note in the scale?
 
-Compare pitch classes to ignore spelling and octave, or names to
-respect spelling:
+There are two questions, and they have different answers.
 
 ```rust
-use music_theory_core::{Error, Interval, NoteName, SpelledPitch};
+use music_theory_core::scale::{Scale, ScalePattern};
+use music_theory_core::{Error, NoteName};
 
 fn main() -> Result<(), Error> {
-    let pattern: Vec<Interval> = "P1 M2 M3 P4 P5 M6 M7"
-        .split_whitespace()
-        .map(str::parse)
-        .collect::<Result<_, _>>()?;
-    let d_major: Vec<NoteName> = pattern
-        .iter()
-        .map(|&interval| NoteName::D.transpose(interval))
-        .collect::<Result<_, _>>()?;
+    let scale = Scale::new(NoteName::E, ScalePattern::MAJOR)?;
+    let (g_sharp, a_flat): (NoteName, NoteName) = ("G#".parse()?, "Ab".parse()?);
 
-    let played: SpelledPitch = "Db5".parse()?;
-    // By sound: Db is the same key as the scale's C#.
-    assert!(d_major.iter().any(|note| note.pitch_class() == played.pitch_class()));
-    // By spelling: D major has no Db.
-    assert!(!d_major.contains(&played.name()));
+    // As written: E major has G sharp, not A flat.
+    assert!(scale.contains(g_sharp));
+    assert!(!scale.contains(a_flat));
+
+    // As sounded: a key pressed on a keyboard has no spelling.
+    let pressed = a_flat.pitch_class();
+    assert_eq!(scale.degree_of_pitch_class(pressed), Some(3));
+    // The scale says how to write it.
+    assert_eq!(scale.note(3), Some(g_sharp));
+    Ok(())
+}
+```
+
+That last step is how to name MIDI input correctly once the scale is
+known: find the degree by pitch class, and take the scale's spelling.
+
+To test many notes at once, compare pitch-class sets:
+
+```rust
+use music_theory_core::scale::{Scale, ScalePattern};
+use music_theory_core::{Error, NoteName, PitchClassSet};
+
+fn main() -> Result<(), Error> {
+    let scale = Scale::new(NoteName::G, ScalePattern::MAJOR)?.pitch_class_set();
+    let melody: PitchClassSet = [NoteName::G, NoteName::B, NoteName::D, NoteName::F_SHARP]
+        .iter()
+        .map(|name| name.pitch_class())
+        .collect();
+    assert!(melody.is_subset_of(scale));
+
+    let with_f_natural = melody.with(NoteName::F.pitch_class());
+    let outside = with_f_natural - scale;
+    assert_eq!(outside.len(), 1);
     Ok(())
 }
 ```
 
 ## Modes
 
-A mode is a rotation of its parent scale; the arithmetic is on the
-[scale structures](../concepts/scale-structures.md#modes-are-rotations)
-page.
+```rust
+use music_theory_core::scale::{Scale, ScalePattern};
+use music_theory_core::{Error, NoteName};
 
-## What the scale module will add
+fn main() -> Result<(), Error> {
+    let c_major = Scale::new(NoteName::C, ScalePattern::MAJOR)?;
+    let names: Vec<String> = (1..=7)
+        .filter_map(|degree| c_major.mode(degree))
+        .map(|mode| mode.to_string())
+        .collect();
+    assert_eq!(
+        names,
+        ["C major", "D dorian", "E phrygian", "F lydian", "G mixolydian", "A natural minor", "B locrian"]
+    );
 
-Named definitions, degree lookup in both directions, ascending and
-descending forms, mode and parent relations, and identification of a
-scale from notes. See [Scales](../modules/scales.md).
+    // The other way: which major scale is F# Dorian a mode of?
+    let degree = ScalePattern::DORIAN.mode_of(ScalePattern::MAJOR).expect("a mode of major");
+    assert_eq!(degree, 2);
+    Ok(())
+}
+```
+
+## Which scale is this?
+
+`scale::identify` lists the built-in scales that contain a set of notes.
+With a tonic in mind, filter on it.
+
+```rust
+use music_theory_core::scale::{identify, ScalePattern};
+use music_theory_core::{Error, NoteName, PitchClassSet};
+
+fn main() -> Result<(), Error> {
+    let notes: PitchClassSet = ["D", "E", "F", "G", "A", "B", "C"]
+        .iter()
+        .map(|name| name.parse::<NoteName>().map(|name| name.pitch_class()))
+        .collect::<Result<_, _>>()?;
+
+    // Seven scales fit exactly; the tune centres on D.
+    let on_d = identify(notes)
+        .into_iter()
+        .find(|candidate| candidate.tonic == NoteName::D.pitch_class())
+        .expect("a scale on D");
+    assert_eq!(on_d.pattern, ScalePattern::DORIAN);
+    assert_eq!(on_d.unused, 0);
+    Ok(())
+}
+```
+
+`identify` allocates its result; call it when the notes change, not in
+an audio callback.
+
+## A scale that is not built in
+
+```rust
+use music_theory_core::scale::{Scale, ScalePattern};
+use music_theory_core::{Error, Interval, NoteName};
+
+fn main() -> Result<(), Error> {
+    // Lydian augmented: the third mode of melodic minor.
+    let pattern = ScalePattern::MELODIC_MINOR.mode(3).expect("seven modes");
+    assert_eq!(pattern.name(), None);
+    assert_eq!(pattern.intervals()[4], Interval::AUGMENTED_FIFTH);
+
+    let scale = Scale::new(NoteName::C, pattern)?;
+    let notes: Vec<String> = scale.notes().map(|note| note.to_string()).collect();
+    assert_eq!(notes, ["C", "D", "E", "F#", "G#", "A", "B"]);
+    Ok(())
+}
+```
+
+Or from scratch with `ScalePattern::new`, as shown on the
+[module page](../modules/scales.md#custom-patterns).

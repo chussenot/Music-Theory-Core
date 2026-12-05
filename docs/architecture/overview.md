@@ -44,8 +44,8 @@ The library is a single crate, `music-theory-core`, with one module per
 musical concept. It is not a workspace of small crates, for three
 reasons:
 
-- The modules share their foundation closely. Every planned module uses
-  `SpelledPitch` and `Interval`; splitting them apart would give several
+- The modules share their foundation closely. Chords and scales are
+  built from `NoteName` and `Interval`, as every planned module will be; splitting them apart would give several
   crates that are always used, and versioned, together.
 - There is no dependency to isolate. The crate has no runtime
   dependency, so no consumer needs to opt out of one.
@@ -82,8 +82,8 @@ flowchart LR
 
 | Layer | Question it answers | Types |
 |---|---|---|
-| Notation | What is written? | `NoteLetter`, `Accidental`, `NoteName`, `SpelledPitch`, `Interval` |
-| The twelve tones | Which key is it? | `PitchClass`, `AbsolutePitch`, `midi::MidiNote` |
+| Notation | What is written? | `NoteLetter`, `Accidental`, `NoteName`, `SpelledPitch`, `Interval`, `chord::Chord`, `scale::Scale` |
+| The twelve tones | Which key is it? | `PitchClass`, `PitchClassSet`, `AbsolutePitch`, `midi::MidiNote` |
 | Sound | What does it sound like? | `tuning::Frequency`, `tuning::Cents` |
 
 Solid arrows lose information and always succeed. Dashed arrows go the
@@ -92,8 +92,15 @@ name a key, a rounding to turn a frequency into a pitch. The library
 never makes those decisions silently; see the
 [design principles](principles.md).
 
-## Planned growth
+## Above the foundation
 
-The modules to come sit above this foundation and depend downward only.
+Chords and scales are structures of intervals on a note name: a
+`ChordQuality` or a `ScalePattern` is a fixed array of intervals, and a
+`Chord` or a `Scale` adds a root or tonic. They belong to the notation
+layer and reach the twelve tones through `PitchClassSet`, which is also
+what identification takes as input.
+
+The modules to come (keys, harmony, progressions, voicings) sit above
+these and depend downward only.
 The [dependency graph](dependency-graph.md) shows them, and
 [module boundaries](module-boundaries.md) says what each one owns.

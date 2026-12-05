@@ -1,7 +1,7 @@
 ---
 title: Analysis
-description: The planned analysis module: interpreting note collections, with ranked candidates and their reasoning.
-status: planned
+description: Where the library's analysis operations live, the contract they share, and the analyses that are planned.
+status: current
 category: module
 tags:
   - analysis
@@ -10,66 +10,91 @@ tags:
 
 # Analysis
 
-**Status: planned, growing with phases 2 to 5. Nothing on this page is
-implemented.** The crate has no `analysis` module.
-
 Analysis is the read-only side of the library: given notes, say what
-they could be. What can be done today by hand:
-[Analyzing chords](../guides/analyzing-chords.md).
+they could be. There is no `analysis` module. Each analysis lives beside
+the thing it recognizes, and this page is the map.
 
 ## Scope
 
-| Capability | Arrives with | Status |
+| Capability | Where | Status |
 |---|---|---|
-| Pitch-class sets of note collections | Phase 2 | Planned |
-| Interval patterns within a collection | Phase 2 | Planned |
-| Chord identification | Phase 2 | Planned |
-| Scale identification | Phase 2 | Planned |
-| Spelling an interval from semitones, in context | Phase 2 | Planned |
-| Tonal centre and key estimation | Phase 3 | Planned |
-| Harmonic analysis of a progression | Phase 3 | Planned |
-| Chord-scale relationships | Phase 3 | Planned |
-| Voice-leading analysis | Phase 4 | Planned |
-| Melodic contour | Phase 5 | Planned |
+| Interval between two notes or pitches | `interval_to`, `Interval::between` | Implemented |
+| Pitch-class set of a collection | [`PitchClassSet`](pitch.md#pitch-class-sets) | Implemented |
+| Interval content of a collection | `PitchClassSet::interval_vector` | Implemented |
+| Chord identification | [`chord::identify`](chords.md#identification) | Implemented for complete chords |
+| Scale identification | [`scale::identify`](scales.md#identification) | Implemented |
+| Chords with omitted or added tones | | Planned |
+| Identification that uses context (key, previous chord) | | Planned, phase 3 |
+| Tonal centre and key estimation | | Planned, phase 5 |
+| Harmonic analysis of a progression | | Planned, phase 3 |
+| Chord-scale relationships | | Planned, phase 5 |
+| Voice-leading analysis | | Planned, phase 4 |
+| Melodic contour | | Planned, phase 5 |
+| Set-theory forms (normal form, prime form, inversion) | | Deferred |
 
-## Design intent
+Task-oriented introduction:
+[Analyzing chords](../guides/analyzing-chords.md).
 
-One contract holds for every analysis operation.
+## The contract
 
-- **Candidates, not an answer.** A result is a list of interpretations
-  in a defined order. An empty list means nothing fits; one entry means
-  the input was unambiguous under the rules applied.
-- **Each candidate explains itself.** It carries the facts it was
-  derived from: which note was taken as the root, which notes were
-  treated as omitted or added, which key it was read in.
-- **Scores are comparable within one result only.** A score ranks the
-  candidates of one call. It is not a probability, and the documentation
-  will say what it is made of.
-- **Deterministic order.** Equal scores are ordered by a documented
-  tie-break, never by hash order or insertion accident.
-- **Input is what the caller has.** Operations accept unspelled input
-  (pitch classes, MIDI notes) as well as spelled input, because live
-  input has no spelling. Spelled output is proposed by the analysis.
-- **Control thread only.** Analysis searches and allocates
+Every identification follows the same rules.
+
+- **Candidates, not an answer.** A result is a list of readings. An
+  empty list means nothing fits; one entry means the input was
+  unambiguous under the rules applied.
+- **A documented, fixed order.** The ranking rules are stated on each
+  function, and ties are broken by a stated rule, never by hash order or
+  insertion accident. The same input gives the same list.
+- **Input is what the caller has.** Identification takes pitch classes,
+  because live input has no spelling. Each candidate offers a spelled
+  form on request, given a `SpellingPreference`.
+- **Control thread only.** Identification searches and returns a `Vec`
   ([realtime considerations](../architecture/realtime.md)).
 
-## Why a separate module
+```rust
+use music_theory_core::chord;
+use music_theory_core::scale;
+use music_theory_core::{Error, NoteName, PitchClassSet, SpellingPreference};
 
-Identification could live beside the thing it identifies: chord
-identification in `chord`. It is kept apart because it has a different
-shape: it searches, it allocates, it returns ranked lists, and it
-depends on every other module. Keeping it at the top of the
-[dependency graph](../architecture/dependency-graph.md) keeps the
-modules below it small, total and allocation-free.
+fn main() -> Result<(), Error> {
+    let notes: PitchClassSet = [NoteName::G, NoteName::B, NoteName::D, NoteName::F]
+        .iter()
+        .map(|name| name.pitch_class())
+        .collect();
+
+    // As a chord: one reading.
+    let chords = chord::identify(notes, None);
+    assert_eq!(chords.len(), 1);
+    assert_eq!(chords[0].chord(SpellingPreference::Flats)?.to_string(), "G7");
+
+    // As part of a scale: several, the most complete first.
+    let scales = scale::identify(notes);
+    assert!(scales.len() > 1);
+    assert!(scales.windows(2).all(|pair| pair[0].unused <= pair[1].unused));
+    Ok(())
+}
+```
+
+## What candidates do not carry yet
+
+Candidates state what they are (root, quality, bass; tonic, pattern,
+unused notes). They do not carry a numeric score, and they do not
+explain a partial match, because partial matches are not produced.
+Both come with identification of incomplete chords.
+
+## Why there is no analysis module
+
+An earlier design put all identification in one module at the top of
+the dependency graph. In practice chord identification needs only the
+chord table and scale identification only the scale table, so each sits
+in its own module and depends on nothing else. A separate module is
+reserved for analyses that genuinely span several: key estimation, and
+harmonic analysis of a progression.
 
 ## Open questions
 
 | Question | Options |
 |---|---|
-| Result type | One generic "ranked candidates" container, or a specific type per analysis |
-| Context | How a known key or previous chord is passed in to narrow the candidates |
+| Context | How a known key or previous chord is passed in to narrow or reorder the candidates |
+| Incomplete chords | Which omissions are recognized (the fifth, the root), and how they are ranked against complete readings |
 | Incremental use | Whether a live analyzer needs a stateful form that updates as notes arrive, or whether re-running on each change is fast enough |
-
-## Depends on
-
-Every other module.

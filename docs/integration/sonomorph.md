@@ -106,8 +106,8 @@ separates its halves.
 | Use case | What the library provides | Assessment |
 |---|---|---|
 | Transposing score material | Interval-aware transposition | The score language transposes by semitones, which is enough for playback. Useful only if scores gain note *names*. |
-| Generating score notes from chords and scales | Chord and scale tones | Needs the planned modules; better done by a tool that *writes* scores than inside the engine. |
-| Interpreting chord symbols in scores | Chord parsing | Planned module. A real feature, and the most plausible reason for a dependency. |
+| Generating score notes from chords and scales | Chord and scale tones | Available; better done by a tool that *writes* scores than inside the engine. |
+| Interpreting chord symbols in scores | Chord parsing | Available since phase 2. A real feature, and the most plausible reason for a dependency. |
 | Alternative tunings | Frequency per pitch | Needs planned temperaments, and an engine entry point that takes frequencies or a tuning table. |
 | Examples and tooling | Readable note names in examples | No engine dependency needed: a dev-dependency or a separate tool. |
 

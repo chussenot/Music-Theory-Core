@@ -55,8 +55,10 @@ candidates; the question is how to rank them.
 - By key or by the surrounding progression: best results, needs
   context, and must stay deterministic.
 
-Likely: a ranking function with documented rules and optional context,
-never a single silent answer.
+Decided so far: the first two, in that order. `chord::identify` puts
+readings rooted on the bass first, then follows a fixed order of
+qualities. Still open: how context enters without making the result
+depend on hidden state.
 
 ## Spelling from context
 

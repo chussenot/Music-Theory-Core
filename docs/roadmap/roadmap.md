@@ -60,30 +60,42 @@ the library ([integration plan](../integration/mstudio.md)). Use by a
 real consumer is part of the criteria because an API nobody has called
 has not been tested.
 
-## Phase 2: chords and scales — next
+## Phase 2: chords and scales — done
 
-Depends on phase 1 only.
-
-| Deliverable | Notes |
+| Deliverable | State |
 |---|---|
-| Chord quality as a set of intervals | [Design](../modules/chords.md) |
-| Chord with root, tones, optional bass, inversion | Bass kept distinct from root |
-| Chord symbol parsing and formatting | [Proposed grammar](../reference/chord-symbols.md) |
-| Chord identification from notes | Returns ranked candidates, not one answer |
-| Scale as an interval pattern; built-in definitions | [Proposed list](../reference/scales.md) |
-| Modes by rotation; scale degrees | [Design](../modules/scales.md) |
-| Scale identification from notes | |
-| Pitch-class sets | Shared by both identifications |
+| Chord quality as a set of intervals | Done: [Chords](../modules/chords.md) |
+| Chord with root, tones, optional bass, inversion | Done |
+| Chord symbol parsing and formatting | Done: [grammar](../reference/chord-symbols.md) |
+| Chord identification from notes | Done for complete chords; ranked candidates |
+| Scale as an interval pattern; built-in definitions | Done: [list](../reference/scales.md) |
+| Modes by rotation; scale degrees | Done: [Scales](../modules/scales.md) |
+| Scale identification from notes | Done |
+| Pitch-class sets | Done: `PitchClassSet` |
 
-**Decisions to settle first.** How chord tones are stored without
-allocating (a fixed-capacity array is the working assumption); the
-canonical chord symbol for each quality; the spelling of symmetric
-scales.
+**Exit criteria, and how each was met.**
 
-**Exit criteria.** Every row in the two reference tables is implemented
-and tested, including round trips of chord symbols; identification has
-tests for ambiguous inputs (C6 against Am7); no allocation in
-construction or transposition.
+| Criterion | Evidence |
+|---|---|
+| Every row of the two reference tables is implemented and tested | `tests/chord.rs` and `tests/scale.rs` check each built-in quality and pattern against its notes |
+| Chord symbols round-trip | Table tests, and a property test over generated qualities: every valid quality has a symbol that reads back as itself |
+| Identification is tested on ambiguous input | C6 against Am7, the diminished seventh's four roots, the augmented triad's three |
+| No allocation in construction or transposition | `tests/allocation.rs` runs them under a counting allocator |
+
+**Decisions taken.** They are choices between defensible conventions,
+and are the first things to revisit if a consumer disagrees:
+
+| Question | Decision |
+|---|---|
+| Storage | Fixed arrays: 8 tones per chord, 12 notes per scale. No allocation, `Copy`. |
+| What `C11` and `C13` contain | The complete stack of thirds. `C13` has seven tones, the 11th included; write `C13no11` for the common voicing. |
+| Alterations | Literal: `C7b9` replaces the ninth if there is one, and adds a flat ninth if not. |
+| Canonical symbol | One per quality, ASCII by default: `Cm7b5`, `Cmaj7`, `Cm(maj7)`, `Cdim7`. |
+| Symmetric scales | Spelled with repeated letters where eight notes need them; documented per scale. |
+| Melodic minor | The ascending form. Its descending form is the natural minor, which exists. |
+
+**Carried over.** Identification of incomplete chords, and ranking by
+musical context, move to phase 3, where a key exists to rank with.
 
 ## Phase 3: keys, harmony and progressions
 

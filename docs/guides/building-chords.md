@@ -1,201 +1,228 @@
 ---
 title: Building Chords
-description: Building chord tones, inversions and playable notes from a root and intervals, ahead of the planned chord module.
+description: How to build chords from symbols, qualities or intervals, read their tones, invert and transpose them, and turn them into playable notes.
 status: current
 category: guide
 tags:
   - guide
   - chords
-  - intervals
 ---
 
 # Building chords
 
-!!! warning "No chord type yet"
-    The [chord module](../modules/chords.md) is planned. This guide
-    shows what the implemented API already does for chords: a chord
-    structure is a list of intervals, and intervals are implemented.
-    The helper functions below are yours to copy; none of them is part
-    of the library.
+How to get from a chord name to notes. For the model behind it, see
+[Chord structures](../concepts/chord-structures.md); for the API, the
+[chord module](../modules/chords.md).
 
-## Chord tones from a root
+## From a symbol
 
-Write the structure as intervals above the root, then transpose the
-root by each.
+The shortest route is to parse a chord symbol.
 
 ```rust
-use music_theory_core::{Error, Interval, SpelledPitch};
-
-const MINOR_SEVENTH_CHORD: [Interval; 4] = [
-    Interval::PERFECT_UNISON,
-    Interval::MINOR_THIRD,
-    Interval::PERFECT_FIFTH,
-    Interval::MINOR_SEVENTH,
-];
-
-fn chord<const N: usize>(
-    root: SpelledPitch,
-    structure: [Interval; N],
-) -> Result<[SpelledPitch; N], Error> {
-    let mut tones = [root; N];
-    for (tone, interval) in tones.iter_mut().zip(structure) {
-        *tone = root.transpose(interval)?;
-    }
-    Ok(tones)
-}
+use music_theory_core::chord::Chord;
+use music_theory_core::Error;
 
 fn main() -> Result<(), Error> {
-    let d_minor_7 = chord("D4".parse()?, MINOR_SEVENTH_CHORD)?;
-    assert_eq!(d_minor_7.map(|p| p.to_string()), ["D4", "F4", "A4", "C5"]);
-
-    // The same structure on any root is spelled correctly.
-    let e_flat_minor_7 = chord("Eb3".parse()?, MINOR_SEVENTH_CHORD)?;
-    assert_eq!(e_flat_minor_7.map(|p| p.to_string()), ["Eb3", "Gb3", "Bb3", "Db4"]);
+    let chord: Chord = "Ebmaj7".parse()?;
+    let tones: Vec<String> = chord.tones().map(|tone| tone.to_string()).collect();
+    assert_eq!(tones, ["Eb", "G", "Bb", "D"]);
     Ok(())
 }
 ```
 
-The function returns a fixed-size array and allocates nothing.
-
-## Common structures
-
-Copy the ones you need. Each is intervals above the root.
-
-| Chord | Structure |
-|---|---|
-| Major | P1 M3 P5 |
-| Minor | P1 m3 P5 |
-| Diminished | P1 m3 d5 |
-| Augmented | P1 M3 A5 |
-| Suspended second | P1 M2 P5 |
-| Suspended fourth | P1 P4 P5 |
-| Power chord | P1 P5 |
-| Dominant seventh | P1 M3 P5 m7 |
-| Major seventh | P1 M3 P5 M7 |
-| Minor seventh | P1 m3 P5 m7 |
-| Minor-major seventh | P1 m3 P5 M7 |
-| Half-diminished | P1 m3 d5 m7 |
-| Diminished seventh | P1 m3 d5 d7 |
-| Augmented seventh | P1 M3 A5 m7 |
-| Dominant ninth | P1 M3 P5 m7 M9 |
-| Major ninth | P1 M3 P5 M7 M9 |
-| Minor ninth | P1 m3 P5 m7 M9 |
-| Add nine | P1 M3 P5 M9 |
-| Dominant seventh, flat nine | P1 M3 P5 m7 m9 |
-| Dominant seventh, sharp nine | P1 M3 P5 m7 A9 |
-| Dominant seventh, sharp eleven | P1 M3 P5 m7 A11 |
-| Dominant thirteenth | P1 M3 P5 m7 M9 M13 |
-
-A structure can be written as text and parsed, which is convenient for
-tables like this one:
+Tones are spelled by the chord, not by a table of sharps or flats: the
+third of E♭ is G, the seventh is D, and on another root the same quality
+gives other accidentals.
 
 ```rust
+use music_theory_core::chord::Chord;
+use music_theory_core::Error;
+
+fn main() -> Result<(), Error> {
+    let spell = |symbol: &str| -> Result<String, Error> {
+        let chord: Chord = symbol.parse()?;
+        Ok(chord.tones().map(|tone| tone.to_string()).collect::<Vec<_>>().join(" "))
+    };
+    assert_eq!(spell("E7")?, "E G# B D");
+    assert_eq!(spell("Ab7")?, "Ab C Eb Gb");
+    // The diminished seventh above C is B double flat.
+    assert_eq!(spell("Cdim7")?, "C Eb Gb Bbb");
+    assert_eq!(spell("F#7#9")?, "F# A# C# E G##");
+    Ok(())
+}
+```
+
+The symbols that are read are listed in
+[Supported chord symbols](../reference/chord-symbols.md).
+
+## From a root and a quality
+
+When the root and the kind of chord are already separate values (a menu
+selection, a pad row), build the chord without going through text.
+
+```rust
+use music_theory_core::chord::{Chord, ChordQuality};
+use music_theory_core::{Error, NoteName};
+
+fn main() -> Result<(), Error> {
+    let chord = Chord::new(NoteName::D, ChordQuality::MINOR_NINTH)?;
+    assert_eq!(chord.to_string(), "Dm9");
+    assert_eq!(chord.len(), 5);
+
+    // The same quality on every degree of a list of roots.
+    let roots = [NoteName::C, NoteName::F, NoteName::G];
+    let symbols: Vec<String> = roots
+        .iter()
+        .map(|&root| Chord::new(root, ChordQuality::DOMINANT_SEVENTH).map(|c| c.to_string()))
+        .collect::<Result<_, _>>()?;
+    assert_eq!(symbols, ["C7", "F7", "G7"]);
+    Ok(())
+}
+```
+
+## From intervals
+
+A quality with no constant is a list of intervals above the root.
+
+```rust
+use music_theory_core::chord::{Chord, ChordQuality};
 use music_theory_core::{Error, Interval, NoteName};
 
-fn structure(text: &str) -> Result<Vec<Interval>, Error> {
-    text.split_whitespace().map(str::parse).collect()
-}
-
 fn main() -> Result<(), Error> {
-    let sharp_nine = structure("P1 M3 P5 m7 A9")?;
-    let tones: Vec<String> = sharp_nine
-        .iter()
-        .map(|&interval| NoteName::E.transpose(interval).map(|n| n.to_string()))
-        .collect::<Result<_, _>>()?;
-    // E7#9: the sharp nine is F double sharp, not G.
-    assert_eq!(tones, ["E", "G#", "B", "D", "F##"]);
+    // The "mu" chord: a major triad with an added second.
+    let quality = ChordQuality::new(&[
+        Interval::PERFECT_UNISON,
+        Interval::MAJOR_SECOND,
+        Interval::MAJOR_THIRD,
+        Interval::PERFECT_FIFTH,
+    ])?;
+    let chord = Chord::new(NoteName::G, quality)?;
+    assert_eq!(chord.to_string(), "Gadd2");
     Ok(())
 }
 ```
 
-Parsing allocates and belongs at start-up, not on an audio thread.
+## Stacking thirds from a scale
 
-## Stacking thirds
-
-A chord can also be built upwards, each tone from the one below:
+The chords of a key are built by taking every other note of its scale.
+The [scale module](../modules/scales.md) gives the notes; the intervals
+between them give the quality.
 
 ```rust
-use music_theory_core::{Error, Interval, SpelledPitch};
+use music_theory_core::chord::{Chord, ChordQuality};
+use music_theory_core::scale::{Scale, ScalePattern};
+use music_theory_core::{Error, Interval, NoteName};
+
+/// The seventh chord on `degree` (from 1) of a seven-note scale.
+fn seventh_chord(scale: Scale, degree: usize) -> Result<Chord, Error> {
+    let note = |offset: usize| scale.note((degree - 1 + offset) % 7 + 1).expect("a degree");
+    let root = note(0);
+    let intervals: Vec<Interval> =
+        [0, 2, 4, 6].iter().map(|&offset| root.interval_to(note(offset))).collect();
+    Chord::new(root, ChordQuality::new(&intervals)?)
+}
 
 fn main() -> Result<(), Error> {
-    let root: SpelledPitch = "G3".parse()?;
-    let thirds = [Interval::MAJOR_THIRD, Interval::MINOR_THIRD, Interval::MINOR_THIRD];
-
-    let mut tones = vec![root];
-    for third in thirds {
-        let top = *tones.last().expect("starts with the root");
-        tones.push(top.transpose(third)?);
-    }
-    let names: Vec<String> = tones.iter().map(ToString::to_string).collect();
-    assert_eq!(names, ["G3", "B3", "D4", "F4"]); // G7
-
-    // The stack adds up to the outer interval.
-    assert_eq!(thirds[0] + thirds[1] + thirds[2], Interval::MINOR_SEVENTH);
+    let key = Scale::new(NoteName::B_FLAT, ScalePattern::MAJOR)?;
+    let chords: Vec<String> = (1..=7)
+        .map(|degree| seventh_chord(key, degree).map(|chord| chord.to_string()))
+        .collect::<Result<_, _>>()?;
+    assert_eq!(chords, ["Bbmaj7", "Cm7", "Dm7", "Ebmaj7", "F7", "Gm7", "Am7b5"]);
     Ok(())
 }
 ```
+
+A dedicated API for the chords of a key, with Roman numerals, is planned
+with [harmony](../modules/harmony.md).
 
 ## Inversions
 
-To invert a chord, move its lowest note up an octave. The notes keep
-their names; only the octave of one changes.
+An inversion puts another chord tone in the bass. Nothing else changes.
 
 ```rust
-use music_theory_core::{Error, Interval, SpelledPitch};
-
-/// The next inversion of a chord given lowest note first.
-fn invert(tones: &mut [SpelledPitch]) -> Result<(), Error> {
-    if let Some(lowest) = tones.first_mut() {
-        *lowest = lowest.transpose(Interval::PERFECT_OCTAVE)?;
-        tones.rotate_left(1);
-    }
-    Ok(())
-}
+use music_theory_core::chord::Chord;
+use music_theory_core::Error;
 
 fn main() -> Result<(), Error> {
-    let mut chord: Vec<SpelledPitch> = ["C4", "E4", "G4"]
-        .into_iter()
-        .map(str::parse)
-        .collect::<Result<_, _>>()?;
-    let names = |chord: &[SpelledPitch]| {
-        chord.iter().map(ToString::to_string).collect::<Vec<_>>().join(" ")
-    };
+    let chord: Chord = "Am7".parse()?;
+    let second = chord.inversion(2).expect("the chord has a fifth");
+    assert_eq!(second.to_string(), "Am7/E");
+    assert_eq!(second.bass().to_string(), "E");
+    assert_eq!(second.inversion_number(), Some(2));
 
-    invert(&mut chord)?;
-    assert_eq!(names(&chord), "E4 G4 C5"); // first inversion
-    invert(&mut chord)?;
-    assert_eq!(names(&chord), "G4 C5 E5"); // second inversion
-    invert(&mut chord)?;
-    assert_eq!(names(&chord), "C5 E5 G5"); // root position, an octave up
+    // Any bass can be set, chord tone or not.
+    let over_d = chord.with_bass("D".parse()?);
+    assert_eq!(over_d.to_string(), "Am7/D");
+    assert_eq!(over_d.inversion_number(), None);
     Ok(())
 }
 ```
+
+## Transposition
+
+```rust
+use music_theory_core::chord::Chord;
+use music_theory_core::{Error, Interval};
+
+fn main() -> Result<(), Error> {
+    let progression = ["Dm7", "G7", "Cmaj7", "A7b9"];
+    let up_a_minor_third: Vec<String> = progression
+        .iter()
+        .map(|symbol| {
+            let chord: Chord = symbol.parse()?;
+            Ok(chord.transpose(Interval::MINOR_THIRD)?.to_string())
+        })
+        .collect::<Result<_, Error>>()?;
+    assert_eq!(up_a_minor_third, ["Fm7", "Bb7", "Ebmaj7", "C7b9"]);
+    Ok(())
+}
+```
+
+Transposing by an interval, not by a number of semitones, is what keeps
+the result spelled correctly: a minor third above D is F, never E♯.
 
 ## From chord to playable notes
 
+A chord has no octaves. To play it, place its tones in register. The
+simplest placement stacks them upward from the bass.
+
 ```rust
+use music_theory_core::chord::Chord;
 use music_theory_core::midi::{MidiNote, OctaveConvention};
-use music_theory_core::{Error, Interval, SpelledPitch};
+use music_theory_core::{Error, SpelledPitch};
+
+/// The chord in close position: the bass in `octave`, every other tone
+/// the next one above the last.
+fn close_position(chord: Chord, octave: i8) -> Result<Vec<SpelledPitch>, Error> {
+    let start = chord.inversion_number().unwrap_or(0);
+    let mut pitches: Vec<SpelledPitch> = Vec::new();
+    for index in 0..chord.len() {
+        let tone = chord.tones().nth((start + index) % chord.len()).expect("in range");
+        let pitch = match pitches.last() {
+            None => tone.in_octave(octave),
+            Some(&below) => below.transpose(below.name().interval_to(tone))?,
+        };
+        pitches.push(pitch);
+    }
+    Ok(pitches)
+}
 
 fn main() -> Result<(), Error> {
-    let root: SpelledPitch = "A2".parse()?;
-    let structure = [Interval::PERFECT_UNISON, Interval::MINOR_THIRD, Interval::PERFECT_FIFTH];
+    let pitches = close_position("G7/B".parse()?, 3)?;
+    let names: Vec<String> = pitches.iter().map(|pitch| pitch.to_string()).collect();
+    assert_eq!(names, ["B3", "D4", "F4", "G4"]);
 
-    let mut notes = [MidiNote::MIN; 3];
-    for (note, interval) in notes.iter_mut().zip(structure) {
-        *note = MidiNote::from_pitch(root.transpose(interval)?, OctaveConvention::MIDDLE_C4)?;
-    }
-    assert_eq!(notes.map(MidiNote::number), [45, 48, 52]);
+    let notes: Vec<u8> = pitches
+        .into_iter()
+        .map(|pitch| MidiNote::from_pitch(pitch, OctaveConvention::MIDDLE_C4).map(MidiNote::number))
+        .collect::<Result<_, _>>()?;
+    assert_eq!(notes, [59, 62, 65, 67]);
     Ok(())
 }
 ```
 
-A chord whose tones leave the MIDI range gives an error on the note
-that does not fit, which is the place to decide whether to drop it or
-move the chord down an octave.
-
-## What the chord module will add
-
-Named qualities, chord symbols (`Cm7b5`), a chord value that carries
-root, structure and bass together, and identification from notes. See
-[Chords](../modules/chords.md).
+Other placements (open, drop-2, rootless) and smooth movement between
+chords are the subject of the planned
+[voicing module](../modules/voicings.md);
+[Working with voicings](working-with-voicings.md) shows what can be done
+meanwhile.
