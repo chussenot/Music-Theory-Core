@@ -300,6 +300,7 @@ impl ExactSizeIterator for ChordTones {}
 /// One way of reading a collection of notes as a chord: a result of
 /// [`identify`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub struct ChordMatch {
     /// The root of the candidate chord.
     pub root: PitchClass,
@@ -410,6 +411,7 @@ pub fn identify(notes: PitchClassSet, bass: Option<PitchClass>) -> Vec<ChordMatc
 /// One way of reading a collection of notes as a chord that may have
 /// tones left out: a result of [`identify_partial`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub struct PartialChordMatch {
     /// The candidate chord.
     pub chord: ChordMatch,

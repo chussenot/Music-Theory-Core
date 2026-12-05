@@ -8,6 +8,7 @@ use crate::pitch::{NoteName, PitchClassSet, SpelledPitch};
 
 /// The results of a search, and whether they are all there are.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Found<T> {
     /// The results, in the order the search documents.
     pub items: Vec<T>,
@@ -20,6 +21,7 @@ pub struct Found<T> {
 /// A voicing reached from another, with the movement it takes: a result
 /// of [`Search::leading_from`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Led {
     /// The voicing arrived on.
     pub voicing: Voicing,

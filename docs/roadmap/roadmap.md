@@ -225,18 +225,24 @@ identification (`harmony::identify`) still takes complete chords only.
 
 Not scheduled. Start it when a consumer needs it.
 
-## Phase 6: integration and stabilization
+## Phase 6: integration and stabilization — in progress
 
-| Deliverable | Notes |
+| Deliverable | State |
 |---|---|
-| M Studio uses the library for all pitch logic | [Plan](../integration/mstudio.md) |
-| Sonomorph adapter, on the consumer side | [Plan](../integration/sonomorph.md) |
-| Decision on foreign-language bindings | [Options](../integration/ffi.md) |
-| API review, then 1.0 | [Policy](../integration/api-compatibility.md) |
-| Publication on crates.io | |
+| API review | Done: [API review](../integration/api-review.md) |
+| Decision on foreign-language bindings | Decided: none for now. [Reasons and triggers](../integration/ffi.md) |
+| M Studio uses the library for all pitch logic | Not started. It does not depend on the library yet. [Plan](../integration/mstudio.md) |
+| Sonomorph adapter, on the consumer side | Not started. [Plan](../integration/sonomorph.md) |
+| 1.0 | Not yet, on purpose: after a first adoption |
+| Publication on crates.io | Not done; a decision for the owner, and not reversible |
 
-Integration starts as soon as phase 2 is usable; it is listed last
-because it finishes last.
+The review found that no consumer uses the library, and recommends
+adopting one small thing in M Studio before promising stability. The
+order is in the review: [What stands before
+1.0](../integration/api-review.md#what-stands-before-10).
+
+The two integration rows are work in the consumers' repositories, not
+in this one.
 
 ## How the roadmap changes
 

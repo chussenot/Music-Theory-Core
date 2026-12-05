@@ -6,7 +6,23 @@ the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking.** `harmony::Source`, `voicing::FindingKind` and
+  `progression::CadenceKind` are `#[non_exhaustive]`: match them with a
+  wildcard arm. The result types `ChordMatch`, `PartialChordMatch`,
+  `ScaleMatch`, `KeyEstimate`, `Analysis`, `ChordScale`, `Cadence`,
+  `Found` and `Led` are `#[non_exhaustive]`: read their fields, do not
+  build them.
+
 ### Added
+
+- `AbsolutePitch::nearest_in` and `at_or_above`: the nearest pitch
+  within a set of pitch classes (snapping to a scale or a key), and the
+  next pitch of a class.
+- `TwelveToneEqualTemperament::frequency_at`: the frequency of a
+  fractional pitch.
+- `pentatonic` as a name for the major pentatonic scale.
 
 - Pitch: `NoteLetter`, `Accidental`, `NoteName`, `SpelledPitch`,
   `PitchClass`, `AbsolutePitch`, `SpellingPreference`; parsing and

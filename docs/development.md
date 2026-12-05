@@ -35,7 +35,9 @@ mkdocs build --strict
 
 | Where | What |
 |---|---|
-| `tests/pitch.rs`, `interval.rs`, `midi.rs`, `tuning.rs`, `chord.rs`, `scale.rs`, `key.rs`, `harmony.rs`, `progression.rs`, `voicing.rs`, `temperaments.rs`, `analysis.rs` | Behaviour, edge cases and error paths of each module, against values from theory textbooks and published tables. |
+| `tests/pitch.rs`, `interval.rs`, `midi.rs`, `tuning.rs`, `chord.rs`, `scale.rs`, `key.rs`, `harmony.rs`, `progression.rs`, `voicing.rs`, `temperaments.rs`, `analysis.rs` |
+| `tests/consumers.rs` | What M Studio and Sonomorph compute today, reproduced with the library: their scale tables, pad mapping, bend scaling, chord symbols, key names and fractional pitches. |
+| `tests/api.rs` | That every public type is a thread-safe plain value, and the error a standard error. | Behaviour, edge cases and error paths of each module, against values from theory textbooks and published tables. |
 | `tests/properties.rs`, `structure_properties.rs` | Laws over generated values ([proptest](https://docs.rs/proptest)): round trips, group laws, agreement with independent models. |
 | `tests/allocation.rs` | Value operations under a counting allocator: they must not allocate. The only place `unsafe` is allowed. |
 | `tests/docs.rs` | The documentation's own structure: front matter, navigation, and the list of pages compiled as doctests. |

@@ -10,6 +10,11 @@ tags:
 
 # M Studio integration
 
+!!! note "Where this stands"
+    M Studio does not depend on the library yet. What it computes today,
+    and how the library answers it, is in the
+    [API review](api-review.md#what-the-consumers-do-today).
+
 M Studio is the library's primary consumer. It owns the composition
 workflow, MIDI and hardware; the library supplies the musical model
 underneath.

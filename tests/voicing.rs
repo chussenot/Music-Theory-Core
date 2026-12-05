@@ -2,9 +2,7 @@
 //! the movement between two voicings.
 
 use music_theory_core::chord::Chord;
-use music_theory_core::voicing::{
-    check, Finding, FindingKind, RootlessForm, Search, VoiceLeading, Voicing,
-};
+use music_theory_core::voicing::{check, FindingKind, RootlessForm, Search, VoiceLeading, Voicing};
 use music_theory_core::{Error, Interval, Notation, SpelledPitch};
 
 fn voicing(text: &str) -> Voicing {
@@ -382,7 +380,16 @@ fn the_closest_voicing_comes_first() {
 
 #[test]
 fn parallels_and_overlaps_are_reported() {
-    let finding = |kind, lower, upper| Finding { kind, lower, upper };
+    // `Finding` is non-exhaustive: compare its fields.
+    let finding = |kind: FindingKind, lower: usize, upper: usize| (kind, lower, upper);
+    let check = |from: &Voicing, to: &Voicing| {
+        check(from, to).map(|findings| {
+            findings
+                .into_iter()
+                .map(|found| (found.kind, found.lower, found.upper))
+                .collect::<Vec<_>>()
+        })
+    };
     assert_eq!(
         check(&voicing("C3 G3 E4 C5"), &voicing("D3 A3 F4 D5")),
         Some(vec![

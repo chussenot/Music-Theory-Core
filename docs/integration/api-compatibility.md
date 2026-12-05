@@ -1,7 +1,7 @@
 ---
 title: Public API and Compatibility
 description: What the public API is, how it is versioned, what may change before 1.0, and how consumers should pin the library.
-status: draft
+status: current
 category: integration
 tags:
   - integration
@@ -17,11 +17,17 @@ Everything `pub` and documented in the crate, as shown by `cargo doc`:
 
 | Path | Items |
 |---|---|
-| `music_theory_core` | `NoteLetter`, `Accidental`, `NoteName`, `SpelledPitch`, `PitchClass`, `AbsolutePitch`, `SpellingPreference`, `Interval`, `IntervalQuality`, `Direction`, `Consonance`, `Error`, `Notation`, `Quantity` |
-| `music_theory_core::pitch` | The pitch types again, under their module |
-| `music_theory_core::interval` | The interval types again, under their module |
+| `music_theory_core` | The pitch and interval types, and `Error`, `Notation`, `Quantity` |
+| `music_theory_core::pitch` | `NoteLetter`, `Accidental`, `NoteName`, `SpelledPitch`, `PitchClass`, `PitchClassSet`, `AbsolutePitch`, `SpellingPreference` |
+| `music_theory_core::interval` | `Interval`, `IntervalQuality`, `Direction`, `Consonance` |
 | `music_theory_core::midi` | `MidiNote`, `OctaveConvention`, `PitchBend`, `PitchBendRange` |
 | `music_theory_core::tuning` | `Frequency`, `Cents`, `Tuning`, `SpelledTuning`, `TwelveToneEqualTemperament`, `KeyboardTuning`, `RegularTuning` |
+| `music_theory_core::chord` | `Chord`, `ChordQuality`, `identify`, `identify_partial` and their results |
+| `music_theory_core::scale` | `ScalePattern`, `Scale`, `identify` and its result |
+| `music_theory_core::key` | `Key`, `Mode`, `KeySignature`, `Degree`, `estimate` and its result |
+| `music_theory_core::harmony` | `RomanNumeral`, `Function`, `analyze`, `identify`, `scales_for` and their results |
+| `music_theory_core::progression` | `Progression`, `Cadence`, `CadenceKind` |
+| `music_theory_core::voicing` | `Voicing`, `Search`, `VoiceLeading`, `check` and their results |
 
 The following are part of the contract as much as the signatures are:
 
@@ -59,11 +65,15 @@ Stated plainly so that consumers can plan:
 | Area | Expectation |
 |---|---|
 | Pitch and interval types | Stable in shape. Additions likely; removals unlikely. |
-| `Tuning` trait | **Will grow** when a tuning that depends on spelling is implemented. Implementing the trait outside the crate is not recommended until then. |
-| `Error` | New variants will be added. It is `#[non_exhaustive]`: match with a wildcard arm. |
-| `Notation`, `Quantity` | Same: `#[non_exhaustive]`. |
-| `IntervalQuality`, `Direction`, `Consonance`, `SpellingPreference` | Exhaustive on purpose. A new variant would be a breaking change. |
-| Module layout | New modules arrive with each phase; existing paths stay. |
+| `Tuning`, `SpelledTuning` | Stable. Both can be implemented outside the crate. |
+| `Error`, `Notation`, `Quantity` | New variants will be added. `#[non_exhaustive]`: match with a wildcard arm. |
+| `harmony::Source`, `voicing::FindingKind`, `progression::CadenceKind` | Same: `#[non_exhaustive]`. |
+| Results of identification, estimation and search (`ChordMatch`, `ScaleMatch`, `KeyEstimate`, `Analysis`, `ChordScale`, `Cadence`, `Found`, `Led`, `PartialChordMatch`) | Fields may be added. `#[non_exhaustive]`: read the fields; do not build one or destructure it without `..`. |
+| `IntervalQuality`, `Direction`, `Consonance`, `SpellingPreference`, `key::Mode`, `harmony::Function`, `voicing::RootlessForm` | Exhaustive on purpose. A new variant would be a breaking change. |
+| Rankings | The *order* of results from `identify`, `estimate` and `scales_for` may be refined. The rules are documented with each function. |
+| Module layout | Existing paths stay. |
+
+The reasons are in the [API review](api-review.md).
 
 ### Forward-compatible matching
 
@@ -96,15 +106,16 @@ and will be announced in the changelog. Edition 2021.
 There are none. The crate has one configuration.
 
 Flags will be introduced only for optional *dependencies*, never to
-switch behaviour. The first candidate is `serde`, for serializing
-pitches and intervals in application files; it is not implemented. When
-flags exist they will be additive: enabling one never changes or removes
+switch behaviour. The candidate is `serde`; it is not implemented, and
+neither consumer serializes a music type today
+([API review](api-review.md#what-was-looked-at-and-left)). When flags
+exist they will be additive: enabling one never changes or removes
 existing behaviour.
 
 ## Dependencies
 
 No runtime dependency. This is a commitment for the core types: the
-pitch, interval, MIDI and tuning modules will stay dependency-free. If a
+modules listed above will stay dependency-free. If a
 future module needs a dependency, it will sit behind a feature flag.
 
 ## How to depend on it
