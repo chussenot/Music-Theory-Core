@@ -1,0 +1,146 @@
+//! Musical knowledge and musical transformations, with no audio and no
+//! device I/O.
+//!
+//! The crate models music theory as small, deterministic value types:
+//!
+//! - [`pitch`]: note letters, accidentals, spelled note names and pitches,
+//!   and the unspelled pitch classes and absolute pitches they sound as.
+//! - [`interval`]: intervals as diatonic steps and semitones, with their
+//!   qualities, inversion, and transposition of spelled pitches.
+//! - [`midi`]: MIDI note numbers under an explicit octave convention, and
+//!   pitch bend.
+//! - [`tuning`]: frequencies and cents, and twelve-tone equal temperament
+//!   at a reference of the caller's choosing.
+//!
+//! # Three things kept apart
+//!
+//! A note on a page, a key on a keyboard and a vibration in the air are
+//! different things, and each has its own types:
+//!
+//! | What | Types | Example |
+//! |---|---|---|
+//! | Notation | [`NoteName`], [`SpelledPitch`], [`Interval`] | `C#4`, a minor third |
+//! | The twelve tones | [`PitchClass`], [`AbsolutePitch`], [`midi::MidiNote`] | pitch class 1, note 61 |
+//! | Sound | [`tuning::Frequency`], [`tuning::Cents`] | 277.18 Hz |
+//!
+//! Conversions go down the table and are explicit about what they need:
+//! an octave convention to reach MIDI, a tuning to reach a frequency.
+//! Going back up needs a decision the crate does not make for the caller:
+//! which spelling.
+//!
+//! ```
+//! use music_theory_core::midi::{MidiNote, OctaveConvention};
+//! use music_theory_core::tuning::{Tuning, TwelveToneEqualTemperament};
+//! use music_theory_core::{Interval, SpelledPitch};
+//!
+//! # fn main() -> Result<(), music_theory_core::Error> {
+//! // Notation: a major third above C#4 is E#4, not F4.
+//! let c_sharp: SpelledPitch = "C#4".parse()?;
+//! let e_sharp = c_sharp.transpose(Interval::MAJOR_THIRD)?;
+//! assert_eq!(e_sharp.to_string(), "E#4");
+//!
+//! // The twelve tones: E#4 is the same key as F4.
+//! let note = MidiNote::from_pitch(e_sharp, OctaveConvention::MIDDLE_C4)?;
+//! assert_eq!(note.number(), 65);
+//!
+//! // Sound: what that key is tuned to.
+//! let frequency = TwelveToneEqualTemperament::A440.frequency(e_sharp.to_absolute());
+//! assert!((frequency.hertz() - 349.228).abs() < 0.001);
+//! # Ok(())
+//! # }
+//! ```
+//!
+//! # Conventions
+//!
+//! - Octaves are numbered as in scientific pitch notation: middle C is C4.
+//! - Nothing is global: no default tuning, no default octave convention
+//!   for MIDI, no default spelling of a black key.
+//! - Every pitch and interval type is `Copy`, a few bytes wide, and its
+//!   operations do not allocate. Only parsing errors do.
+//! - Fallible operations return [`Error`]; nothing panics on bad input
+//!   but the `+` and `-` of [`Interval`], which have checked forms.
+
+mod error;
+mod format;
+pub mod interval;
+pub mod midi;
+pub mod pitch;
+pub mod tuning;
+
+pub use error::{Error, Notation, Quantity};
+pub use interval::{Consonance, Direction, Interval, IntervalQuality};
+pub use pitch::{
+    AbsolutePitch, Accidental, NoteLetter, NoteName, PitchClass, SpelledPitch, SpellingPreference,
+};
+
+// The documentation site's Rust examples are compiled and run as doctests,
+// so a page cannot drift from the API it describes.
+#[cfg(doctest)]
+mod documentation {
+    macro_rules! pages {
+        ($($name:ident = $path:literal;)*) => {
+            $(
+                #[doc = include_str!(concat!("../docs/", $path))]
+                #[allow(dead_code)]
+                struct $name;
+            )*
+        };
+    }
+
+    pages! {
+        Readme = "../README.md";
+        ArchitectureDataModel = "architecture/data-model.md";
+        ArchitectureDependencyGraph = "architecture/dependency-graph.md";
+        ArchitectureIntegration = "architecture/integration.md";
+        ArchitectureModuleBoundaries = "architecture/module-boundaries.md";
+        ArchitectureOverview = "architecture/overview.md";
+        ArchitecturePrinciples = "architecture/principles.md";
+        ArchitectureRealtime = "architecture/realtime.md";
+        ConceptsChordStructures = "concepts/chord-structures.md";
+        ConceptsIntervals = "concepts/intervals.md";
+        ConceptsMidiConventions = "concepts/midi-conventions.md";
+        ConceptsPitchClasses = "concepts/pitch-classes.md";
+        ConceptsPitch = "concepts/pitch.md";
+        ConceptsScaleStructures = "concepts/scale-structures.md";
+        ConceptsSpelling = "concepts/spelling.md";
+        ConceptsTemperaments = "concepts/temperaments.md";
+        Development = "development.md";
+        GuidesAnalyzingChords = "guides/analyzing-chords.md";
+        GuidesBuildingChords = "guides/building-chords.md";
+        GuidesBuildingProgressions = "guides/building-progressions.md";
+        GuidesGettingStarted = "guides/getting-started.md";
+        GuidesMidiInteroperability = "guides/midi-interoperability.md";
+        GuidesTuningAndFrequency = "guides/tuning-and-frequency.md";
+        GuidesWorkingWithNotes = "guides/working-with-notes.md";
+        GuidesWorkingWithScales = "guides/working-with-scales.md";
+        GuidesWorkingWithVoicings = "guides/working-with-voicings.md";
+        Index = "index.md";
+        IntegrationApiCompatibility = "integration/api-compatibility.md";
+        IntegrationFfi = "integration/ffi.md";
+        IntegrationMidiBoundaries = "integration/midi-boundaries.md";
+        IntegrationMstudio = "integration/mstudio.md";
+        IntegrationSonomorph = "integration/sonomorph.md";
+        ModulesAnalysis = "modules/analysis.md";
+        ModulesChords = "modules/chords.md";
+        ModulesHarmony = "modules/harmony.md";
+        ModulesIntervals = "modules/intervals.md";
+        ModulesKeys = "modules/keys.md";
+        ModulesMidi = "modules/midi.md";
+        ModulesPitch = "modules/pitch.md";
+        ModulesProgressions = "modules/progressions.md";
+        ModulesScales = "modules/scales.md";
+        ModulesTuning = "modules/tuning.md";
+        ModulesVoicings = "modules/voicings.md";
+        ReferenceApiConventions = "reference/api-conventions.md";
+        ReferenceChordSymbols = "reference/chord-symbols.md";
+        ReferenceErrorHandling = "reference/error-handling.md";
+        ReferenceMidiMapping = "reference/midi-mapping.md";
+        ReferenceNotation = "reference/notation.md";
+        ReferenceScales = "reference/scales.md";
+        ReferenceTerminology = "reference/terminology.md";
+        RoadmapFeatureStatus = "roadmap/feature-status.md";
+        RoadmapResearch = "roadmap/research.md";
+        RoadmapRoadmap = "roadmap/roadmap.md";
+        RoadmapTechnicalDebt = "roadmap/technical-debt.md";
+    }
+}

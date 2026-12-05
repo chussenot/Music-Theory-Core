@@ -1,0 +1,145 @@
+---
+title: Feature Status
+description: Every capability in the library's scope, marked as implemented, planned or deferred.
+status: current
+category: roadmap
+tags:
+  - roadmap
+  - status
+---
+
+# Feature status
+
+Three states are used:
+
+| State | Meaning |
+|---|---|
+| **Implemented** | In the crate, tested, documented, with a checked example |
+| **Planned** | Assigned to a phase of the [roadmap](roadmap.md); no code exists |
+| **Deferred** | In scope, but not assigned to a phase; see the reason |
+
+Nothing is "partly implemented": a capability with missing pieces is
+split into rows.
+
+## Pitch
+
+| Capability | State | Where |
+|---|---|---|
+| Note letters and accidentals, any number of sharps or flats | Implemented | `NoteLetter`, `Accidental` |
+| Note names; parsing and formatting, ASCII and Unicode | Implemented | `NoteName` |
+| Spelled pitches with octave | Implemented | `SpelledPitch` |
+| Pitch classes, with arithmetic modulo 12 | Implemented | `PitchClass` |
+| Absolute pitches without spelling | Implemented | `AbsolutePitch` |
+| Enharmonic comparison | Implemented | `is_enharmonic_with` |
+| Respelling with sharps or flats | Implemented | `respell`, `spell` |
+| Line-of-fifths position | Implemented | `NoteName::fifths` |
+| Spelling chosen by key | Planned, phase 3 | |
+| Spelling chosen by melodic direction | Deferred | Needs melodic context; phase 5 at the earliest |
+| Other naming systems (solfège, German) | Deferred | No consumer needs them |
+| Microtonal accidentals | Deferred | [Research](research.md) |
+
+## Intervals
+
+| Capability | State | Where |
+|---|---|---|
+| Quality and number, simple and compound | Implemented | `Interval`, `IntervalQuality` |
+| Ascending and descending intervals | Implemented | Signed `Interval`, `Direction` |
+| Interval between two spelled pitches or names | Implemented | `interval_to` |
+| Transposition preserving spelling | Implemented | `transpose` |
+| Transposition by semitones, unspelled | Implemented | `AbsolutePitch::transpose`, `PitchClass` arithmetic |
+| Inversion, simple form, addition, subtraction | Implemented | `invert`, `simple`, `+`, `-` |
+| Consonance classification | Implemented | `Interval::consonance` |
+| Parsing and formatting of short names | Implemented | `FromStr`, `Display` |
+| Interval class | Planned, phase 2 | With pitch-class sets |
+| Long names ("minor third") | Deferred | A presentation concern; arguably an application's |
+| Just-intonation ratios | Planned, phase 5 | |
+
+## MIDI
+
+| Capability | State | Where |
+|---|---|---|
+| Note numbers, validated | Implemented | `midi::MidiNote` |
+| Configurable octave convention | Implemented | `midi::OctaveConvention` |
+| Note number to and from pitches | Implemented | `from_pitch`, `to_pitch`, `to_spelled` |
+| Pitch bend values, data bytes, cents | Implemented | `midi::PitchBend`, `PitchBendRange` |
+| Note and bend for an arbitrary frequency | Implemented by composition | [Guide](../guides/midi-interoperability.md#a-pitch-between-the-keys) |
+| MIDI Tuning Standard messages | Deferred | No consumer needs them |
+| MIDI 2.0 pitch (7.9 fixed point) | Deferred | The same |
+| Message parsing, device I/O, files | Out of scope | [MIDI boundaries](../integration/midi-boundaries.md) |
+
+## Tuning
+
+| Capability | State | Where |
+|---|---|---|
+| Frequencies and cents | Implemented | `tuning::Frequency`, `Cents` |
+| Twelve-tone equal temperament, any reference | Implemented | `tuning::TwelveToneEqualTemperament` |
+| Nearest pitch to a frequency, with deviation | Implemented | `nearest_pitch` |
+| An interface for other tunings | Implemented | `tuning::Tuning` |
+| Just intonation, Pythagorean, meantone, well temperaments | Planned, phase 5 | |
+| Equal divisions other than twelve | Deferred | Needs a pitch type that is not twelve-tone |
+| Scala file import | Deferred | The same, plus file parsing |
+| Stretched (inharmonic) tuning | Deferred | Instrument-specific |
+
+## Chords
+
+| Capability | State |
+|---|---|
+| Chord qualities, triads to thirteenths | Planned, phase 2 |
+| Root, bass, slash chords, inversions | Planned, phase 2 |
+| Chord symbols: parse and format | Planned, phase 2 |
+| Identification from notes | Planned, phase 2 |
+| Polychords, clusters, quartal structures | Deferred |
+
+Chord *tones* can be built today from intervals:
+[Building chords](../guides/building-chords.md).
+
+## Scales and keys
+
+| Capability | State |
+|---|---|
+| Scale patterns and built-in scales | Planned, phase 2 |
+| Modes, degrees | Planned, phase 2 |
+| Scale identification | Planned, phase 2 |
+| Keys and key signatures | Planned, phase 3 |
+| Relative and parallel keys, circle of fifths | Planned, phase 3 |
+| Non-octave and microtonal scales | Deferred |
+
+## Harmony and progressions
+
+| Capability | State |
+|---|---|
+| Diatonic chords | Planned, phase 3 |
+| Roman numerals | Planned, phase 3 |
+| Harmonic function | Planned, phase 3 |
+| Secondary dominants, borrowed chords, substitutions | Planned, phase 3 |
+| Progressions, cadences | Planned, phase 3 |
+| Modulation detection | Deferred |
+
+## Voicings
+
+| Capability | State |
+|---|---|
+| Voicing types and constraints | Planned, phase 4 |
+| Voice-leading distance and search | Planned, phase 4 |
+| Instrument models (guitar fretboard, hand span) | Deferred |
+
+## Analysis
+
+| Capability | State |
+|---|---|
+| Interval analysis between pitches | Implemented |
+| Pitch-class sets | Planned, phase 2 |
+| Key estimation | Planned, phase 5 |
+| Melodic contour and motifs | Planned, phase 5 |
+
+## Crate-level
+
+| Capability | State |
+|---|---|
+| No runtime dependencies | Implemented |
+| No `unsafe` | Implemented, enforced by lint |
+| Allocation-free operations on value types | Implemented; not yet enforced by a test ([debt](technical-debt.md)) |
+| `serde` feature | Planned, phase 1 remainder |
+| `no_std` | Planned, phase 1 remainder |
+| Publication on crates.io | Planned, phase 6 |
+| Bindings for other languages | Deferred ([FFI](../integration/ffi.md)) |
