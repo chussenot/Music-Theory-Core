@@ -6,6 +6,8 @@ the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-05
+
 ### Changed
 
 - **Breaking.** `harmony::Source`, `voicing::FindingKind` and
