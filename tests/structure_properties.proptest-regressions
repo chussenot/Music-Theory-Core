@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 5023b8d6d8860d65059abb1d3f10c75af55ac8ad430b300c5b25b892f162b3f3 # shrinks to pattern = ScalePattern(P1 A1), degree = 2

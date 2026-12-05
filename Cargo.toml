@@ -30,7 +30,9 @@ harness = false
 
 [lints.rust]
 missing_docs = "warn"
-unsafe_code = "forbid"
+# Forbidden outright in the library (`src/lib.rs`); denied here so that
+# the allocation test can install a counting allocator.
+unsafe_code = "deny"
 
 [lints.clippy]
 # The conversions between integer widths are the heart of this crate:
