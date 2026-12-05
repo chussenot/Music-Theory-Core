@@ -1,0 +1,138 @@
+site_name: Music Theory Core
+site_description: >-
+  A Rust library of music theory primitives: pitch, intervals, MIDI
+  conversion and tuning. The shared foundation of M Studio and Sonomorph.
+site_url: https://chussenot.github.io/Music-Theory-Core/
+repo_url: https://github.com/chussenot/Music-Theory-Core
+repo_name: chussenot/Music-Theory-Core
+edit_uri: edit/main/docs/
+copyright: Released under the MIT License.
+
+theme:
+  name: material
+  language: en
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+plugins:
+  - search
+  - tags
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+# Broken links and anchors fail `mkdocs build --strict`.
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+extra:
+  # The values of the `status` field in each page's front matter.
+  status:
+    current: Describes the implemented library
+    draft: Under discussion; may change
+    planned: Describes work that is not implemented yet
+
+nav:
+  - Home:
+      - index.md
+      - Development: development.md
+  - Architecture:
+      - System Architecture: architecture/overview.md
+      - Design Principles: architecture/principles.md
+      - Module Boundaries: architecture/module-boundaries.md
+      - Dependency Graph: architecture/dependency-graph.md
+      - Data Model: architecture/data-model.md
+      - Integration Architecture: architecture/integration.md
+      - Realtime Considerations: architecture/realtime.md
+  - Concepts:
+      - Musical Pitch: concepts/pitch.md
+      - Notes and Enharmonic Spelling: concepts/spelling.md
+      - Intervals: concepts/intervals.md
+      - Pitch Classes: concepts/pitch-classes.md
+      - Temperaments: concepts/temperaments.md
+      - MIDI Conventions: concepts/midi-conventions.md
+      - Chord Structures: concepts/chord-structures.md
+      - Scale Structures: concepts/scale-structures.md
+  - Modules:
+      - Pitch: modules/pitch.md
+      - Intervals: modules/intervals.md
+      - MIDI: modules/midi.md
+      - Tuning: modules/tuning.md
+      - Chords: modules/chords.md
+      - Scales: modules/scales.md
+      - Keys: modules/keys.md
+      - Harmony: modules/harmony.md
+      - Progressions: modules/progressions.md
+      - Voicings: modules/voicings.md
+      - Analysis: modules/analysis.md
+  - Guides:
+      - Getting Started: guides/getting-started.md
+      - Working with Notes: guides/working-with-notes.md
+      - Building Chords: guides/building-chords.md
+      - Working with Scales: guides/working-with-scales.md
+      - Analyzing Chords: guides/analyzing-chords.md
+      - Building Progressions: guides/building-progressions.md
+      - Working with Voicings: guides/working-with-voicings.md
+      - Tuning and Frequency Conversion: guides/tuning-and-frequency.md
+      - MIDI Interoperability: guides/midi-interoperability.md
+  - Integration:
+      - M Studio Integration: integration/mstudio.md
+      - Sonomorph Integration: integration/sonomorph.md
+      - MIDI Integration Boundaries: integration/midi-boundaries.md
+      - Public API and Compatibility: integration/api-compatibility.md
+      - Future FFI Strategy: integration/ffi.md
+  - Reference:
+      - API Conventions: reference/api-conventions.md
+      - Error Handling: reference/error-handling.md
+      - Terminology: reference/terminology.md
+      - Musical Notation Conventions: reference/notation.md
+      - Supported Chord Symbols: reference/chord-symbols.md
+      - Supported Scales: reference/scales.md
+      - MIDI Mapping: reference/midi-mapping.md
+  - Roadmap:
+      - Development Roadmap: roadmap/roadmap.md
+      - Feature Status: roadmap/feature-status.md
+      - Technical Debt: roadmap/technical-debt.md
+      - Future Research: roadmap/research.md

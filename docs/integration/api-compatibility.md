@@ -1,0 +1,144 @@
+---
+title: Public API and Compatibility
+description: What the public API is, how it is versioned, what may change before 1.0, and how consumers should pin the library.
+status: draft
+category: integration
+tags:
+  - integration
+  - api
+  - versioning
+---
+
+# Public API and compatibility
+
+## What the public API is
+
+Everything `pub` and documented in the crate, as shown by `cargo doc`:
+
+| Path | Items |
+|---|---|
+| `music_theory_core` | `NoteLetter`, `Accidental`, `NoteName`, `SpelledPitch`, `PitchClass`, `AbsolutePitch`, `SpellingPreference`, `Interval`, `IntervalQuality`, `Direction`, `Consonance`, `Error`, `Notation`, `Quantity` |
+| `music_theory_core::pitch` | The pitch types again, under their module |
+| `music_theory_core::interval` | The interval types again, under their module |
+| `music_theory_core::midi` | `MidiNote`, `OctaveConvention`, `PitchBend`, `PitchBendRange` |
+| `music_theory_core::tuning` | `Frequency`, `Cents`, `Tuning`, `TwelveToneEqualTemperament` |
+
+The following are part of the contract as much as the signatures are:
+
+- **Text formats.** What `Display` writes and `FromStr` accepts for each
+  type ([notation conventions](../reference/notation.md)). Consumers
+  store these strings in files.
+- **Ranges.** The documented range of each type
+  ([data model](../architecture/data-model.md#types-and-invariants)).
+- **Rounding rules.** Ties in `nearest_pitch` go up; `from_cents` rounds
+  to nearest.
+- **Ordering.** The order of `SpelledPitch`.
+
+Not part of the contract: the text of error messages, the `Debug`
+output of any type, and exact floating-point results beyond the
+tolerances the documentation states.
+
+## Versioning
+
+The crate follows [Semantic Versioning](https://semver.org/). It is at
+**0.1.0**, which under SemVer means the API is not yet stable.
+
+| Change | Before 1.0 | From 1.0 |
+|---|---|---|
+| Breaking change to the public API or the contract above | Minor version (0.1 → 0.2) | Major version |
+| New functionality, backwards compatible | Patch or minor | Minor |
+| Bug fix | Patch | Patch |
+
+A bug fix that changes a wrong result is a fix, not a breaking change,
+even though output changes. It will be called out in the changelog.
+
+### What is likely to change before 1.0
+
+Stated plainly so that consumers can plan:
+
+| Area | Expectation |
+|---|---|
+| Pitch and interval types | Stable in shape. Additions likely; removals unlikely. |
+| `Tuning` trait | **Will grow** when a tuning that depends on spelling is implemented. Implementing the trait outside the crate is not recommended until then. |
+| `Error` | New variants will be added. It is `#[non_exhaustive]`: match with a wildcard arm. |
+| `Notation`, `Quantity` | Same: `#[non_exhaustive]`. |
+| `IntervalQuality`, `Direction`, `Consonance`, `SpellingPreference` | Exhaustive on purpose. A new variant would be a breaking change. |
+| Module layout | New modules arrive with each phase; existing paths stay. |
+
+### Forward-compatible matching
+
+```rust
+use music_theory_core::{Error, SpelledPitch};
+
+fn describe(input: &str) -> String {
+    match input.parse::<SpelledPitch>() {
+        Ok(pitch) => format!("{pitch}"),
+        Err(Error::Parse { input, .. }) => format!("cannot read {input:?}"),
+        // `Error` is non-exhaustive: keep a wildcard arm.
+        Err(other) => format!("{other}"),
+    }
+}
+
+fn main() {
+    assert_eq!(describe("C#4"), "C#4");
+    assert_eq!(describe("H4"), "cannot read \"H4\"");
+}
+```
+
+## Minimum supported Rust version
+
+**Rust 1.82**, declared as `rust-version` in `Cargo.toml` and checked in
+continuous integration. Raising it is a minor-version change before 1.0
+and will be announced in the changelog. Edition 2021.
+
+## Feature flags
+
+There are none. The crate has one configuration.
+
+Flags will be introduced only for optional *dependencies*, never to
+switch behaviour. The first candidate is `serde`, for serializing
+pitches and intervals in application files; it is not implemented. When
+flags exist they will be additive: enabling one never changes or removes
+existing behaviour.
+
+## Dependencies
+
+No runtime dependency. This is a commitment for the core types: the
+pitch, interval, MIDI and tuning modules will stay dependency-free. If a
+future module needs a dependency, it will sit behind a feature flag.
+
+## How to depend on it
+
+Until the crate is published, depend on the Git repository and pin a
+commit:
+
+```toml
+[dependencies.music-theory-core]
+git = "https://github.com/chussenot/Music-Theory-Core"
+rev = "<commit>"
+```
+
+Pin by `rev`, not by branch: a branch moves, and a build that was
+reproducible yesterday stops being so. This is the same practice M
+Studio follows for Sonomorph. Once tagged releases exist, pin a tag's
+commit.
+
+## Thread safety
+
+All public types are `Send + Sync`, and no function has side effects or
+shared state. This is part of the contract.
+
+## Platform support
+
+The crate is pure Rust on `std` and has no platform-specific code. It is
+tested on Linux x86-64 in continuous integration. Floating-point results
+in the tuning module may differ in the last bits on other platforms.
+`no_std` is not supported
+([technical debt](../roadmap/technical-debt.md)).
+
+## Deprecation
+
+From 1.0, an item is deprecated with `#[deprecated]` for at least one
+minor version before removal in the next major. Before 1.0, removals
+happen at minor versions and are listed in the changelog with their
+replacement.
