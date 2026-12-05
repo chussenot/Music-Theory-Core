@@ -170,5 +170,6 @@ own page, [Supported chord symbols](chord-symbols.md). A scale pattern
 is read by name (`"harmonic minor"`) and written the same way; the names
 are listed under [Supported scales](scales.md).
 
-Roman numerals are not read or written: they need a key, which is
-planned.
+Keys are written `Eb major` and `F# minor`, degrees `b3` and `#4`
+([Keys](../modules/keys.md#reading-and-writing)). Roman numerals and
+progressions have their own page: [Roman numerals](roman-numerals.md).

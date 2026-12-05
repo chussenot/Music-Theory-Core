@@ -62,8 +62,8 @@ depend on hidden state.
 
 ## Spelling from context
 
-Choosing between F♯ and G♭ for a bare MIDI note given a key is
-straightforward and planned. Doing it for a whole passage without a
+Choosing between F♯ and G♭ for a bare MIDI note given a key is done:
+`Key::spell`, by a fixed rule. Doing it for a whole passage without a
 stated key is a research topic with published algorithms (pitch
 spelling by line-of-fifths proximity among them). Worth doing only if M
 Studio displays notation.

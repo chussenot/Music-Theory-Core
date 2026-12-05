@@ -48,9 +48,11 @@ fn main() -> Result<(), Error> {
 }
 ```
 
-Until a key or chord context is available to choose spellings (planned),
-a fixed `SpellingPreference` per session is the practical choice: flats
-when the music is in a flat key, sharps otherwise.
+When the key is known, let it choose the names instead of a fixed
+preference: `key.spell_pitch(note.to_pitch(convention)?)`
+([Working with keys](working-with-keys.md#name-midi-notes-in-a-key)).
+Without a key, a `SpellingPreference` per session is the practical
+choice.
 
 ## Outgoing notes
 

@@ -208,7 +208,10 @@ fn main() -> Result<(), Error> {
   `ChordQuality::NAMED`. A chord outside that list can still be built
   and named from its intervals
   ([Building chords](building-chords.md#from-intervals)).
-- **No context.** The ranking does not know the key or the neighbouring
-  chords. That arrives with [harmony](../modules/harmony.md).
+- **No context.** `chord::identify` does not know the key. When you do,
+  call [`harmony::identify`](../modules/harmony.md#from-notes) instead:
+  it names the candidates as the key does, ranks them by how well they
+  fit, and gives each its Roman numeral. Neither looks at the
+  neighbouring chords.
 - **It allocates.** `identify` returns a `Vec`; call it when the held
   notes change, on a control thread.

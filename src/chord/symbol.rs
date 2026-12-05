@@ -153,12 +153,37 @@ fn major_marker(reader: &mut Reader<'_>) -> (bool, bool) {
     }
 }
 
+/// Where a quality is written, which decides how its third is read.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Context {
+    /// After the root of a chord symbol: the third is major unless the
+    /// text says otherwise.
+    ChordSymbol,
+    /// After an upper-case Roman numeral: as a chord symbol, and `o`
+    /// also means diminished.
+    UpperNumeral,
+    /// After a lower-case Roman numeral: the third is minor without the
+    /// text saying so.
+    LowerNumeral,
+}
+
 /// Reads the quality part of a chord symbol.
 pub(super) fn parse_quality(text: &str) -> Option<ChordQuality> {
+    parse_quality_in(text, Context::ChordSymbol)
+}
+
+/// Reads a quality as it is written in `context`.
+pub(crate) fn parse_quality_in(text: &str, context: Context) -> Option<ChordQuality> {
     let mut reader = Reader(text);
-    if text == "5" {
+    let lower = context == Context::LowerNumeral;
+    if text == "5" && !lower {
         return Some(ChordQuality::POWER);
     }
+    let diminished_tokens: &[&str] = if context == Context::ChordSymbol {
+        &["dim", "°"]
+    } else {
+        &["dim", "°", "o"]
+    };
 
     let mut tones = Tones::new(&[I::PERFECT_UNISON, I::MAJOR_THIRD, I::PERFECT_FIFTH]);
     let replace = |tones: &mut Tones, from: Interval, to: Interval| {
@@ -174,7 +199,7 @@ pub(super) fn parse_quality(text: &str) -> Option<ChordQuality> {
         if reader.eat_any(&["min", "m", "-"]) {
             replace(&mut tones, I::MAJOR_THIRD, I::MINOR_THIRD)?;
             (major, implied) = major_marker(&mut reader);
-        } else if reader.eat_any(&["dim", "°"]) {
+        } else if reader.eat_any(diminished_tokens) {
             replace(&mut tones, I::MAJOR_THIRD, I::MINOR_THIRD)?;
             replace(&mut tones, I::PERFECT_FIFTH, I::DIMINISHED_FIFTH)?;
             diminished = true;
@@ -188,6 +213,10 @@ pub(super) fn parse_quality(text: &str) -> Option<ChordQuality> {
             replace(&mut tones, I::PERFECT_FIFTH, I::AUGMENTED_FIFTH)?;
             (major, implied) = major_marker(&mut reader);
         }
+    }
+    // A lower-case numeral is a minor chord by its case alone.
+    if lower && tones.has(I::MAJOR_THIRD) {
+        replace(&mut tones, I::MAJOR_THIRD, I::MINOR_THIRD)?;
     }
 
     // The sixth, or the seventh and the thirds stacked above it.
@@ -276,7 +305,7 @@ fn write_degree(
 }
 
 /// Writes the quality part of a chord symbol.
-pub(super) fn write_quality(
+pub(crate) fn write_quality(
     quality: ChordQuality,
     out: &mut dyn fmt::Write,
     unicode: bool,

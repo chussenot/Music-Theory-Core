@@ -97,8 +97,9 @@ fn main() -> Result<(), Error> {
 }
 ```
 
-Names close together on the line belong to the same keys. That is what
-will let the planned key module choose spellings from context.
+Names close together on the line belong to the same keys. That is how a
+[key](keys-and-functions.md) chooses spellings: it names the twelve
+tones from the stretch of the line around its tonic.
 
 ## Choosing a spelling
 
@@ -128,12 +129,12 @@ fn main() -> Result<(), Error> {
 carries the spelling, so the third of a chord on C♯ comes out as E♯
 because it was reached by a major third, with no preference involved.
 
-!!! note "Planned"
-    A spelling chosen by key ("the black keys of E♭ major are flats")
-    is part of the planned [keys](../modules/keys.md) module. Today a
-    [chord](../modules/chords.md) or a [scale](../modules/scales.md)
-    spells its own notes; for a lone note the tools are the preference
-    and the interval.
+**When there is a key**, it decides: `Key::spell` gives each of the
+twelve tones the name it has in that key, so the black key above G is
+A♭ in E♭ major and G♯ in E major
+([Keys](../modules/keys.md#spelling-by-key)). A
+[chord](../modules/chords.md) or a [scale](../modules/scales.md) spells
+its own notes.
 
 ## Notation accepted and produced
 

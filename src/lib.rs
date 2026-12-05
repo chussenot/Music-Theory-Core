@@ -11,6 +11,12 @@
 //!   symbols, and identification of a chord from its notes.
 //! - [`scale`]: scale patterns, scales on a tonic, degrees and modes, and
 //!   identification of a scale from its notes.
+//! - [`key`]: major and minor keys, their signatures and relations, scale
+//!   degrees, and the spelling of notes by key.
+//! - [`harmony`]: Roman numerals, the chords of a key, harmonic function,
+//!   and the reading of a chord in a key.
+//! - [`progression`]: chord sequences in Roman numerals, realized in any
+//!   key.
 //! - [`midi`]: MIDI note numbers under an explicit octave convention, and
 //!   pitch bend.
 //! - [`tuning`]: frequencies and cents, and twelve-tone equal temperament
@@ -60,8 +66,9 @@
 //! - Nothing is global: no default tuning, no default octave convention
 //!   for MIDI, no default spelling of a black key.
 //! - Every value type is `Copy`, at most a few dozen bytes wide, and its
-//!   operations do not allocate. Parsing errors do, and so do the two
-//!   `identify` functions, which return a `Vec` of candidates.
+//!   operations do not allocate. Parsing errors do, and so do the
+//!   functions that return a list: identification, analysis, and
+//!   everything on a [`progression::Progression`], which owns its chords.
 //! - Fallible operations return [`Error`]; nothing panics on bad input
 //!   but the `+` and `-` of [`Interval`], which have checked forms.
 
@@ -70,9 +77,12 @@
 pub mod chord;
 mod error;
 mod format;
+pub mod harmony;
 pub mod interval;
+pub mod key;
 pub mod midi;
 pub mod pitch;
+pub mod progression;
 pub mod scale;
 pub mod tuning;
 
@@ -108,6 +118,7 @@ mod documentation {
         ArchitectureRealtime = "architecture/realtime.md";
         ConceptsChordStructures = "concepts/chord-structures.md";
         ConceptsIntervals = "concepts/intervals.md";
+        ConceptsKeysAndFunctions = "concepts/keys-and-functions.md";
         ConceptsMidiConventions = "concepts/midi-conventions.md";
         ConceptsPitchClasses = "concepts/pitch-classes.md";
         ConceptsPitch = "concepts/pitch.md";
@@ -121,6 +132,7 @@ mod documentation {
         GuidesGettingStarted = "guides/getting-started.md";
         GuidesMidiInteroperability = "guides/midi-interoperability.md";
         GuidesTuningAndFrequency = "guides/tuning-and-frequency.md";
+        GuidesWorkingWithKeys = "guides/working-with-keys.md";
         GuidesWorkingWithNotes = "guides/working-with-notes.md";
         GuidesWorkingWithScales = "guides/working-with-scales.md";
         GuidesWorkingWithVoicings = "guides/working-with-voicings.md";
@@ -146,6 +158,7 @@ mod documentation {
         ReferenceErrorHandling = "reference/error-handling.md";
         ReferenceMidiMapping = "reference/midi-mapping.md";
         ReferenceNotation = "reference/notation.md";
+        ReferenceRomanNumerals = "reference/roman-numerals.md";
         ReferenceScales = "reference/scales.md";
         ReferenceTerminology = "reference/terminology.md";
         RoadmapFeatureStatus = "roadmap/feature-status.md";

@@ -269,4 +269,5 @@ fn main() -> Result<(), Error> {
 | `Cdim9`, `Cdim11` | No agreed meaning |
 | `C7+9`, `C7-9` | Use `#9` and `b9` |
 | Polychords (`D/C` meaning two triads) | A slash always introduces a bass note |
-| Roman numerals, Nashville numbers | Need a key; planned with [harmony](../modules/harmony.md) |
+| Roman numerals | A separate notation: [Roman numerals](roman-numerals.md) |
+| Nashville numbers | Not read |

@@ -47,25 +47,32 @@ type is given.
 
 ## Chords, scales and harmony
 
-Chords and scales are implemented; keys, harmonic function, Roman
-numerals and voicings are planned.
+All but voicings and voice leading name things the library implements.
 
 | Term | Meaning |
 |---|---|
 | **Bass** | The lowest sounding note of a chord. Not necessarily the root. |
 | **Cadence** | A harmonic formula that closes a phrase. |
 | **Chord quality** | The structure of a chord: major, minor seventh, and so on. |
-| **Degree** | A note's position in a scale, counted from the tonic. |
+| **Applied chord** | A chord read in the key of a degree other than the tonic: V7/ii. Also *secondary* chord. |
+| **Borrowed chord** | A chord taken from the parallel key. Also *modal interchange*. |
+| **Degree** | A note's position in a scale, counted from the tonic. In a key the library measures it against the major scale: ♭3. |
 | **Diatonic** | Belonging to the key or scale in use. |
 | **Extension** | A chord tone beyond the seventh: ninth, eleventh, thirteenth. |
 | **Harmonic function** | A chord's role in a key: tonic, predominant or dominant. |
 | **Inversion** (of a chord) | A chord with a tone other than its root in the bass. |
 | **Key** | A tonic and a mode, defining a set of notes and their relations. |
+| **Key signature** | The sharps or flats a key is written with. |
+| **Leading tone** | The seventh degree a semitone below the tonic. |
 | **Mode** | A scale obtained by starting another scale from a different degree. |
+| **Parallel key** | The key of the other mode on the same tonic: C major and C minor. |
+| **Relative key** | The key of the other mode with the same signature: C major and A minor. |
 | **Roman numeral** | A chord named by the scale degree of its root: V, ii, vii°. |
+| **Secondary dominant** | The dominant of a chord other than the tonic. |
 | **Root** | The note a chord is built on and named after. |
 | **Slash chord** | A chord written with an explicit bass: C/E. |
 | **Tonic** | The first degree of a scale; the note a key is named after. |
+| **Tritone substitution** | Replacing a dominant seventh chord by the one a tritone away, which has the same third and seventh. |
 | **Voice leading** | How each note of one chord moves to a note of the next. |
 | **Voicing** | A specific arrangement of a chord's tones in register. |
 

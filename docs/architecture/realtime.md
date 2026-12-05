@@ -36,6 +36,10 @@ no heap.
 | `ScalePattern::mode` | about 13 ns |
 | `Chord::transpose` | about 40 ns |
 | Building a seven-note scale or a chord and reading its notes | about 80 ns |
+| `Key::signature` | about 1 ns |
+| `Key::spell_pitch` | about 9 ns |
+| `RomanNumeral::chord_in` | about 25 ns |
+| `harmony::diatonic_chord` | about 70 ns |
 
 The figures come from `cargo bench` on one development machine. They
 show the order of magnitude and are there to be compared across
@@ -55,6 +59,8 @@ allocate either.
 | `to_string`, `format!` | Allocates a `String`. |
 | Constructing `Error::Parse` | Allocates. |
 | `chord::identify`, `scale::identify` | Search the built-in tables and return a `Vec`: about 250 ns and 650 ns. |
+| `harmony::analyze`, `identify`, `borrowed_chords` | Return a `Vec`: `analyze` takes about 500 ns. |
+| Anything on `Progression` | It owns a `Vec`: building, parsing and `chords_in` allocate. |
 
 Writing a value with `write!` into a preallocated buffer does not
 allocate: the `Display` implementations write piece by piece. That is
@@ -89,7 +95,8 @@ reference changes, and indexes it on the audio thread. `frequency` calls
 ## What guarantees this
 
 - The value types contain no pointer: their sizes are asserted in the
-  tests of each module (a `Chord` is 38 bytes, a `Scale` 52).
+  tests of each module (a `Chord` is 38 bytes, a `Scale` 52, a `Key` 3,
+  a `RomanNumeral` 40). `Progression` is the exception: it owns a `Vec`.
 - `unsafe` is forbidden in the crate, and there is no global or
   thread-local state.
 - `tests/allocation.rs` runs the operations of the first table, and

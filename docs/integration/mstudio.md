@@ -132,7 +132,11 @@ conversion is one line, shown on the
 | Explore scales, modes and chord structures | `ScalePattern::NAMED`, `mode`, `ChordQuality::NAMED`, chord symbols |
 | Detect the chord being held, with its inversion | `chord::identify` (complete chords) |
 | Suggest scales for the notes played | `scale::identify` |
-| Correct note names on screen | `SpelledPitch`, `Display`, `SpellingPreference` |
+| Correct note names on screen | `Key::spell_pitch` when the key is known; `SpellingPreference` when it is not |
+| Chords of a key, with numerals and functions | `harmony::diatonic_chord`, `borrowed_chords`, `RomanNumeral` |
+| Explain the chord being held in the session's key | `harmony::identify`, `harmony::analyze` |
+| Store and transpose progressions | `progression::Progression` |
+| Suggest substitutions | `harmony::dominant_of`, `tritone_substitute` |
 | Transpose by key or interval | `transpose`, `interval_to` |
 | Interpret the pitch wheel | `PitchBend`, `PitchBendRange`, `to_cents` |
 | Pitches for the engine | `MidiNote::number`, `Tuning::frequency`, `semitones_from_c0` |
@@ -141,10 +145,9 @@ conversion is one line, shown on the
 
 | M Studio feature | Needs | Module | Phase |
 |---|---|---|---|
-| Generate diatonic chords; Roman numerals; substitutions | Keys and functions | [Keys](../modules/keys.md), [Harmony](../modules/harmony.md) | 3 |
-| **MIDI harmony analyzer**: chords with omitted tones; readings ranked by key | Partial matching, context | [Analysis](../modules/analysis.md) | 3 |
-| Show harmonic context: the key, each chord's function | Key estimation | [Analysis](../modules/analysis.md) | 3–5 |
-| **Progression composer**: build, vary, transpose progressions | Progressions with durations | [Progressions](../modules/progressions.md) | 3 |
+| **MIDI harmony analyzer**: chords with omitted tones; readings that follow the passage | Partial matching, context | [Analysis](../modules/analysis.md) | Open |
+| Find the key from what is played | Key estimation | [Analysis](../modules/analysis.md) | 5 |
+| **Progression composer**: durations; generated variations | Time in progressions; generation rules | [Progressions](../modules/progressions.md) | Open |
 | **Arrangement assistant**: voicings, bass lines, arpeggios within instrument ranges | Voicing generation under constraints | [Voicings](../modules/voicings.md) | 4 |
 
 ## Integration shape
@@ -182,6 +185,6 @@ assert in a test that the notes produced are unchanged.
 | Convention | Recommendation |
 |---|---|
 | Octave numbering | `OctaveConvention::MIDDLE_C4`. The studio's lowest pad is already documented as C3 for note 48, which is this convention. |
-| Spelling of live input | A session-wide `SpellingPreference` until keys exist; then the key decides. |
+| Spelling of live input | The session's `Key` when one is set (`Key::spell_pitch`); a `SpellingPreference` otherwise. |
 | Pitch bend range | Whatever the studio's mapping defines for the wheel, held as a `PitchBendRange` rather than a bare number. |
 | Reference frequency | Sonomorph's concern; M Studio passes note numbers, not hertz. |

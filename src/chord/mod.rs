@@ -31,7 +31,7 @@
 //! ```
 
 mod quality;
-mod symbol;
+pub(crate) mod symbol;
 
 use core::fmt;
 use core::str::FromStr;

@@ -410,6 +410,11 @@ impl Scale {
         Ok(Self { tonic, pattern })
     }
 
+    /// The scale of a tonic and pattern already known to be nameable.
+    pub(crate) const fn from_validated(tonic: NoteName, pattern: ScalePattern) -> Self {
+        Self { tonic, pattern }
+    }
+
     /// The first note of the scale.
     #[must_use]
     pub const fn tonic(self) -> NoteName {

@@ -211,9 +211,11 @@ preference for the root and giving the bass the spelling the chord
 itself uses for that tone.
 
 **Limits.** Only complete chords are found: C–E–B♭ is not recognized as
-C7 without its fifth. The ranking does not use musical context such as
-the key or the previous chord. Both are planned
-([roadmap](../roadmap/roadmap.md)).
+C7 without its fifth; that is planned
+([technical debt](../roadmap/technical-debt.md)). This function knows no
+key. When the key is known,
+[`harmony::identify`](harmony.md#from-notes) names the candidates as the
+key does and ranks them by how well they fit it.
 
 ## Cost
 
