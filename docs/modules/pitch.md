@@ -27,6 +27,7 @@ apart. Background: [Musical pitch](../concepts/pitch.md),
 | `SpelledPitch` | Note name + octave | `"C#4".parse()` |
 | `PitchClass` | One of the twelve tones, no octave, no spelling | `PitchClass::from_semitones(1)` |
 | `AbsolutePitch` | A tone in an octave, no spelling | `AbsolutePitch::C4` |
+| `PitchClassSet` | Any of the twelve tones together, as one `u16` | `PitchClassSet::EMPTY.with(class)` |
 | `SpellingPreference` | `Sharps` or `Flats` | |
 
 ## Capabilities
@@ -44,6 +45,7 @@ apart. Background: [Musical pitch](../concepts/pitch.md),
 | Spelling an unspelled pitch | `PitchClass::spell`, `AbsolutePitch::spell` |
 | Simplifying a spelling | `NoteName::respell`, `SpelledPitch::respell` |
 | The line of fifths | `NoteName::fifths`, `NoteName::from_fifths` |
+| Sets of pitch classes: membership, union, intersection, difference, transposition, interval vector | `PitchClassSet` |
 
 ## Constructing
 
@@ -119,6 +121,38 @@ fn main() -> Result<(), Error> {
 `NoteName` has no order: without an octave, neither of two names is
 higher.
 
+## Pitch-class sets
+
+A `PitchClassSet` is how collections of notes are compared: chords,
+scales, the keys held down. It is built from pitch classes and behaves
+as a set.
+
+```rust
+use music_theory_core::{NoteName, PitchClassSet};
+
+fn main() {
+    let held: PitchClassSet = [NoteName::G, NoteName::B, NoteName::D, NoteName::G]
+        .iter()
+        .map(|name| name.pitch_class())
+        .collect();
+    // Doubling disappears.
+    assert_eq!(held.len(), 3);
+    assert_eq!(held.to_string(), "{2, 7, 11}");
+
+    let scale: PitchClassSet = [0, 2, 4, 5, 7, 9, 11]
+        .iter()
+        .map(|&semitones| music_theory_core::PitchClass::from_semitones(semitones))
+        .collect();
+    assert!(held.is_subset_of(scale));
+    assert_eq!((scale - held).len(), 4);
+    // The operators are those of sets: | union, & intersection, - difference, ! complement.
+    assert_eq!(held | !held, PitchClassSet::CHROMATIC);
+}
+```
+
+`Chord::pitch_class_set` and `Scale::pitch_class_set` give the set of a
+chord or scale; `chord::identify` and `scale::identify` take one.
+
 ## Ranges and errors
 
 | Operation | Fails when |
@@ -136,7 +170,8 @@ panic or a silent wrap.
 
 - Frequencies: [Tuning](tuning.md).
 - MIDI note numbers: [MIDI](midi.md).
-- Spelling chosen by key or chord context: planned with
-  [Keys](keys.md).
+- Spelling chosen by key: planned with [Keys](keys.md). A chord or a
+  scale already spells its own notes: [Chords](chords.md),
+  [Scales](scales.md).
 - Microtonal accidentals (quarter tones): not modelled; see
   [Future research](../roadmap/research.md).

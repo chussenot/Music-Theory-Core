@@ -13,6 +13,9 @@
 //! the same [`AbsolutePitch`]. Going back needs a decision, which the
 //! caller makes with a [`SpellingPreference`].
 //!
+//! A [`PitchClassSet`] holds several pitch classes at once: the form in
+//! which collections of notes are compared.
+//!
 //! Octave numbers are those of scientific pitch notation: middle C is C4,
 //! and the octave changes between B and C. The octave of a spelled pitch
 //! belongs to its letter, so `B#3` sounds as C4 and `Cb4` sounds as B3.
@@ -22,6 +25,7 @@ mod accidental;
 mod class;
 mod letter;
 mod name;
+mod set;
 mod spelled;
 
 pub use absolute::AbsolutePitch;
@@ -29,6 +33,7 @@ pub use accidental::Accidental;
 pub use class::PitchClass;
 pub use letter::NoteLetter;
 pub use name::NoteName;
+pub use set::{PitchClassSet, PitchClasses};
 pub use spelled::SpelledPitch;
 
 /// How to name an unspelled pitch whose natural spelling is ambiguous.

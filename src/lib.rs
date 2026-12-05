@@ -7,6 +7,10 @@
 //!   and the unspelled pitch classes and absolute pitches they sound as.
 //! - [`interval`]: intervals as diatonic steps and semitones, with their
 //!   qualities, inversion, and transposition of spelled pitches.
+//! - [`chord`]: chord qualities, chords with a root and a bass, chord
+//!   symbols, and identification of a chord from its notes.
+//! - [`scale`]: scale patterns, scales on a tonic, degrees and modes, and
+//!   identification of a scale from its notes.
 //! - [`midi`]: MIDI note numbers under an explicit octave convention, and
 //!   pitch bend.
 //! - [`tuning`]: frequencies and cents, and twelve-tone equal temperament
@@ -55,22 +59,28 @@
 //! - Octaves are numbered as in scientific pitch notation: middle C is C4.
 //! - Nothing is global: no default tuning, no default octave convention
 //!   for MIDI, no default spelling of a black key.
-//! - Every pitch and interval type is `Copy`, a few bytes wide, and its
-//!   operations do not allocate. Only parsing errors do.
+//! - Every value type is `Copy`, at most a few dozen bytes wide, and its
+//!   operations do not allocate. Parsing errors do, and so do the two
+//!   `identify` functions, which return a `Vec` of candidates.
 //! - Fallible operations return [`Error`]; nothing panics on bad input
 //!   but the `+` and `-` of [`Interval`], which have checked forms.
 
+#![forbid(unsafe_code)]
+
+pub mod chord;
 mod error;
 mod format;
 pub mod interval;
 pub mod midi;
 pub mod pitch;
+pub mod scale;
 pub mod tuning;
 
 pub use error::{Error, Notation, Quantity};
 pub use interval::{Consonance, Direction, Interval, IntervalQuality};
 pub use pitch::{
-    AbsolutePitch, Accidental, NoteLetter, NoteName, PitchClass, SpelledPitch, SpellingPreference,
+    AbsolutePitch, Accidental, NoteLetter, NoteName, PitchClass, PitchClassSet, SpelledPitch,
+    SpellingPreference,
 };
 
 // The documentation site's Rust examples are compiled and run as doctests,

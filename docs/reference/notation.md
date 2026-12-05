@@ -163,8 +163,12 @@ written gives the original value, in both the ASCII and the Unicode
 form. The test suite checks this over every representable
 `SpelledPitch`.
 
-## Planned notation
+## Chords and scales
 
-Chord symbols and Roman numerals are not read or written yet. The
-grammar under consideration for chord symbols is on
-[Supported chord symbols](chord-symbols.md).
+Chord symbols (`Cm7b5/Eb`) are read and written; their grammar has its
+own page, [Supported chord symbols](chord-symbols.md). A scale pattern
+is read by name (`"harmonic minor"`) and written the same way; the names
+are listed under [Supported scales](scales.md).
+
+Roman numerals are not read or written: they need a key, which is
+planned.

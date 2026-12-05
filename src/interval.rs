@@ -149,6 +149,8 @@ impl Interval {
         MINOR_SIXTH = 5, 8;
         /// M6
         MAJOR_SIXTH = 5, 9;
+        /// A6: C to A#.
+        AUGMENTED_SIXTH = 5, 10;
         /// d7: C to Bbb.
         DIMINISHED_SEVENTH = 6, 9;
         /// m7

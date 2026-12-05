@@ -1,7 +1,7 @@
 ---
 title: Chord Structures
-description: How chords are built from intervals above a root, and how the planned chord model follows from the interval model.
-status: draft
+description: How chords are built from intervals above a root, and why the chord model stores spelled intervals, a root and a bass.
+status: current
 category: concept
 tags:
   - chords
@@ -10,10 +10,11 @@ tags:
 
 # Chord structures
 
-!!! warning "Concept page for a planned module"
-    The library has no chord type yet. This page explains the theory the
-    [chord module](../modules/chords.md) will model, and shows it with
-    what exists today: intervals. Every example runs.
+This page explains the theory behind the
+[chord module](../modules/chords.md). Its examples build chords from
+bare intervals, to show that nothing more is involved; in practice use
+`Chord` and `ChordQuality`
+([Building chords](../guides/building-chords.md)).
 
 ## A chord is a set of intervals above a root
 
@@ -66,7 +67,7 @@ fn main() -> Result<(), Error> {
 }
 ```
 
-This is why the planned chord type stores intervals, not pitch classes:
+This is why a `ChordQuality` stores intervals, not pitch classes:
 a structure of pitch classes could not tell B𝄫 from A, nor a major sixth
 chord from an inverted minor seventh.
 
@@ -101,8 +102,8 @@ note is the **bass**, which is a separate thing from the root:
 A **slash chord** names its bass explicitly: C/E is C major over E. The
 bass need not be a chord tone: C/D is C major over a D.
 
-The planned model keeps three things apart: the structure, the root, and
-the bass. An inversion changes only the bass.
+`Chord` keeps three things apart: the quality, the root, and the bass.
+An inversion changes only the bass.
 
 ## Identification is ambiguous
 
@@ -117,7 +118,7 @@ which is right depends on context:
 - C E G B♭ with no context is a dominant seventh; with a D♭ in the bass
   it is something else.
 
-A function that returns one name is hiding this. The planned
-identification returns candidates, ranked, each with its reasoning.
-[Analyzing chords](../guides/analyzing-chords.md) shows the idea with
-today's API.
+A function that returns one name is hiding this. `chord::identify`
+returns every reading, ranked by fixed rules, and leaves the choice to
+the caller, who knows the context
+([Analyzing chords](../guides/analyzing-chords.md)).

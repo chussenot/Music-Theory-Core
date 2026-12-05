@@ -47,7 +47,8 @@ type is given.
 
 ## Chords, scales and harmony
 
-These describe planned modules.
+Chords and scales are implemented; keys, harmonic function, Roman
+numerals and voicings are planned.
 
 | Term | Meaning |
 |---|---|

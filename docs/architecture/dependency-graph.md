@@ -21,8 +21,8 @@ flowchart BT
     interval["interval"]
     midi["midi"]
     tuning["tuning"]
-    chord["chord"]:::planned
-    scale["scale"]:::planned
+    chord["chord"]
+    scale["scale"]
     key["key"]:::planned
     harmony["harmony"]:::planned
     progression["progression"]:::planned
@@ -33,8 +33,10 @@ flowchart BT
     midi --> pitch
     midi --> tuning
     tuning --> pitch
-    chord -.-> interval
-    scale -.-> interval
+    chord --> interval
+    chord --> pitch
+    scale --> interval
+    scale --> pitch
     key -.-> scale
     harmony -.-> chord
     harmony -.-> key
@@ -53,6 +55,8 @@ Notes on the edges that exist:
   one layer in two files.
 - `midi` uses `tuning::Cents` for pitch bend, which is the only
   dependency between the two.
+- `chord` and `scale` use `pitch` and `interval` and do not know each
+  other.
 - Nothing depends on `midi`. No musical concept is defined in terms of
   a MIDI number.
 

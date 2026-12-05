@@ -25,8 +25,8 @@ neither:
 
 ## What it does today
 
-Version 0.1 is the foundation: the pitch and interval model everything
-else will be built on.
+Version 0.1 has the pitch and interval foundation, and chords and
+scales built on it.
 
 | Module | What it gives you | Status |
 |---|---|---|
@@ -34,7 +34,9 @@ else will be built on.
 | [Intervals](modules/intervals.md) | Spelled intervals, qualities, inversion, transposition | Implemented |
 | [MIDI](modules/midi.md) | Note numbers under an explicit octave convention, pitch bend | Implemented |
 | [Tuning](modules/tuning.md) | Frequencies, cents, twelve-tone equal temperament | Implemented |
-| [Chords](modules/chords.md), [Scales](modules/scales.md), [Keys](modules/keys.md), [Harmony](modules/harmony.md), [Progressions](modules/progressions.md), [Voicings](modules/voicings.md), [Analysis](modules/analysis.md) | See each page | Planned |
+| [Chords](modules/chords.md) | Chord qualities, chord symbols, inversions, identification from notes | Implemented |
+| [Scales](modules/scales.md) | Scale patterns, degrees, modes, identification from notes | Implemented |
+| [Keys](modules/keys.md), [Harmony](modules/harmony.md), [Progressions](modules/progressions.md), [Voicings](modules/voicings.md) | See each page | Planned |
 
 The [feature status](roadmap/feature-status.md) page is the detailed
 list, and the [roadmap](roadmap/roadmap.md) says what comes next.

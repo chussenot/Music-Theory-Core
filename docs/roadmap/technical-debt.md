@@ -28,19 +28,49 @@ condition under which it should be paid.
 - **Shape of the fix.** A default `std` feature; `alloc` for the parse
   error; `libm` behind a feature for `tuning`.
 
-### Allocation-freedom is documented, not enforced
+### Chord identification finds complete chords only
 
-- **What.** The documentation says value operations do not allocate.
-  That is true by construction (no heap types in them), but no test
-  would catch a regression.
-- **Why accepted.** A counting allocator in a test needs `unsafe`
-  (`GlobalAlloc`), which the crate forbids in its library code; it has
-  to live in a separate test target.
-- **Pay when.** Before chord types land in phase 2, because that is the
-  first place an accidental `Vec` is plausible.
-- **Shape of the fix.** An integration test with a counting global
-  allocator asserting zero allocations across transposition, MIDI
-  conversion, tuning and formatting into a fixed buffer.
+- **What.** `chord::identify` matches the notes exactly against the
+  built-in qualities. C–E–B♭ is not read as C7 without its fifth, and a
+  chord with an extra note is not read as its nearest neighbour.
+- **Why accepted.** Exact matching has no threshold to tune and no
+  false positives. Partial matching needs a ranking between "C7 without
+  a fifth" and other readings, and the convincing rankings use a key.
+- **Pay when.** M Studio's live analyzer is built: players routinely
+  omit the fifth.
+- **Shape of the fix.** A second pass that allows named omissions, with
+  the omission reported on the candidate and ranked after exact
+  readings.
+
+### Identification allocates and is linear in the tables
+
+- **What.** `chord::identify` and `scale::identify` return a `Vec` and
+  try every built-in entry on every root: about 250 ns and 650 ns on the
+  reference machine.
+- **Why accepted.** They run on a control thread, at the rate notes are
+  played.
+- **Pay when.** If identification is wanted per audio block, or the
+  tables grow by an order of magnitude.
+- **Shape of the fix.** A caller-supplied buffer or an iterator; a table
+  indexed by pitch-class set.
+
+### Chord symbols: what is not read
+
+- **What.** `alt`, polychords, lowercase roots, whitespace inside a
+  symbol, and a few spellings (`Cm/maj7`, `C+9`) are refused.
+  [The full list](../reference/chord-symbols.md).
+- **Why accepted.** Each is either ambiguous or names a family of
+  chords. Refusing is safer than guessing.
+- **Pay when.** A consumer imports charts written by people.
+
+### Chords and scales cannot be built in a `const`
+
+- **What.** The built-in qualities and patterns are constants, but
+  `ChordQuality::new`, `ScalePattern::new` and `Chord::new` are not
+  `const fn`, so a consumer cannot declare its own as constants.
+- **Why accepted.** They validate with loops over slices and sort,
+  which is awkward in `const` at the minimum Rust version.
+- **Pay when.** A consumer wants a static table of custom chords.
 
 ### No `serde` support
 
@@ -70,8 +100,8 @@ condition under which it should be paid.
   conversions (`try_from`), which are trait methods and not callable in
   a `const fn`. Hand-written range checks would make them `const` at
   the cost of duplicated logic.
-- **Pay when.** A consumer needs compile-time chord tables; phase 2 is
-  the likely trigger.
+- **Pay when.** A consumer needs compile-time tables of transposed
+  notes. The built-in chord and scale constants did not need it.
 
 ### Benchmarks are not tracked
 
@@ -112,6 +142,7 @@ condition under which it should be paid.
 | Item | Resolution |
 |---|---|
 | `Interval::simple` could overflow on extreme intervals | Found by a property test; the interval range is now defined on the name and closed under every operation |
+| Allocation-freedom was documented, not enforced | `tests/allocation.rs` runs pitch, interval, MIDI, tuning, scale and chord operations, and formatting into a fixed buffer, under a counting allocator. The crate denies `unsafe`; that one test target allows it for the allocator |
 | `Display` ignored width and alignment | Formatting goes through a padding helper; covered by tests |
 
 ## Not debt

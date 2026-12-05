@@ -104,8 +104,32 @@ type that tunings and MIDI conversions work on.
     that divide the octave differently will need their own pitch types;
     see [Temperaments](temperaments.md).
 
-## Planned
+## Several at once
 
-Pitch-class *sets*, with their transposition, inversion and normal
-forms, are the natural basis for chord and scale identification. They
-are not implemented; see [Analysis](../modules/analysis.md).
+A `PitchClassSet` holds any of the twelve pitch classes: the notes of a
+chord or a scale with octaves, spelling, order and doubling removed. It
+is the form in which collections of notes are compared, and what chord
+and scale identification work on.
+
+```rust
+use music_theory_core::{NoteName, PitchClassSet};
+
+fn main() {
+    let set = |names: &[NoteName]| -> PitchClassSet {
+        names.iter().map(|name| name.pitch_class()).collect()
+    };
+    let c_major = set(&[NoteName::C, NoteName::E, NoteName::G]);
+    let a_minor = set(&[NoteName::A, NoteName::C, NoteName::E]);
+
+    // Two notes in common.
+    assert_eq!((c_major & a_minor).len(), 2);
+    // F major is C major moved up five semitones.
+    assert_eq!(c_major.transpose(5), set(&[NoteName::F, NoteName::A, NoteName::C]));
+    // Major and minor triads hold the same intervals: one minor third,
+    // one major third, one fifth.
+    assert_eq!(c_major.interval_vector(), a_minor.interval_vector());
+}
+```
+
+Inversion and the normal and prime forms of set theory are not
+implemented.

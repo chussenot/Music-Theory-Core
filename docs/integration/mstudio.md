@@ -34,53 +34,72 @@ underneath.
 
 M Studio's live studio already contains a small, private music theory:
 a table of scales as semitone offsets, a table of twelve note names, and
-a function from a scale step to a pitch. Version 0.1 covers that ground.
+a function from a scale step to a pitch. The library covers that ground.
 
 ### Scale steps to pitches
 
 The studio maps a pad's step number to a pitch by indexing a table of
-semitone offsets and adding octaves. The same mapping with intervals
-keeps the note's name, so the display can show `Eb` in a flat key
-instead of always `D#`:
+semitone offsets and adding octaves. `Scale::pitch_at` is the same
+mapping, and it keeps the note's name, so the display can show `Eb` in a
+flat key instead of always `D#`:
 
 ```rust
 use music_theory_core::midi::{MidiNote, OctaveConvention};
-use music_theory_core::{Error, Interval, NoteName, SpelledPitch};
+use music_theory_core::scale::{Scale, ScalePattern};
+use music_theory_core::{Error, NoteName};
 
-/// The pitch a pad plays: `step` scale steps above the root, in the
-/// octave of the lowest pad.
-fn pad_pitch(root: NoteName, scale: &[Interval], step: usize) -> Result<SpelledPitch, Error> {
-    const LOWEST_OCTAVE: i8 = 3;
-    let mut interval = scale[step % scale.len()];
-    for _ in 0..step / scale.len() {
-        interval = interval + Interval::PERFECT_OCTAVE;
-    }
-    root.in_octave(LOWEST_OCTAVE).transpose(interval)
-}
+/// The octave of the lowest pad.
+const LOWEST_OCTAVE: i8 = 3;
 
 fn main() -> Result<(), Error> {
-    let dorian: Vec<Interval> = "P1 M2 m3 P4 P5 M6 m7"
-        .split_whitespace()
-        .map(str::parse)
-        .collect::<Result<_, _>>()?;
-
     // Root C: the first pad is C3, MIDI note 48.
-    let first = pad_pitch(NoteName::C, &dorian, 0)?;
+    let c_dorian = Scale::new(NoteName::C, ScalePattern::DORIAN)?;
+    let first = c_dorian.pitch_at(LOWEST_OCTAVE, 0)?;
     assert_eq!(MidiNote::from_pitch(first, OctaveConvention::MIDDLE_C4)?.number(), 48);
 
     // Root F: the third pad is A-flat, and is named so.
-    let third = pad_pitch(NoteName::F, &dorian, 2)?;
+    let f_dorian = Scale::new(NoteName::F, ScalePattern::DORIAN)?;
+    let third = f_dorian.pitch_at(LOWEST_OCTAVE, 2)?;
     assert_eq!(third.to_string(), "Ab3");
     assert_eq!(MidiNote::from_pitch(third, OctaveConvention::MIDDLE_C4)?.number(), 56);
 
     // The ninth pad is an octave and a step above the first.
-    assert_eq!(pad_pitch(NoteName::C, &dorian, 8)?.to_string(), "D4");
+    assert_eq!(c_dorian.pitch_at(LOWEST_OCTAVE, 8)?.to_string(), "D4");
     Ok(())
 }
 ```
 
-The scale patterns are parsed once at start-up; `pad_pitch` itself does
-not allocate.
+A `Scale` is a `Copy` value of 52 bytes and `pitch_at` does not
+allocate, so the lookup can sit wherever the pad is handled.
+
+### Chords from what is played
+
+The analyzer's core question, "what chord is held?", is one call. It
+returns every reading, ranked, and the caller decides what to show:
+
+```rust
+use music_theory_core::chord;
+use music_theory_core::midi::MidiNote;
+use music_theory_core::{Error, PitchClassSet, SpellingPreference};
+
+fn main() -> Result<(), Error> {
+    // Held keys, lowest first: E3, G3, C4.
+    let held = [MidiNote::new(52)?, MidiNote::new(55)?, MidiNote::new(60)?];
+    let notes: PitchClassSet = held.iter().map(|note| note.pitch_class()).collect();
+    let bass = held[0].pitch_class();
+
+    let readings = chord::identify(notes, Some(bass));
+    let best = readings[0].chord(SpellingPreference::Flats)?;
+    assert_eq!(best.to_string(), "C/E");
+    assert_eq!(best.inversion_number(), Some(1));
+    Ok(())
+}
+```
+
+`identify` returns a `Vec` and belongs on the analyzer's thread, not in
+the audio callback. It finds complete chords only: a seventh chord
+played without its fifth is not recognized yet
+([technical debt](../roadmap/technical-debt.md)).
 
 ### Note names for display
 
@@ -104,12 +123,15 @@ The live engine takes a pitch as a fractional MIDI note number. The
 conversion is one line, shown on the
 [Sonomorph integration](sonomorph.md#the-adapter) page.
 
-### Summary of what 0.1 offers M Studio
+### Summary of what the library offers M Studio today
 
 | M Studio need | Library support today |
 |---|---|
 | Validate and interpret incoming note numbers | `MidiNote`, `pitch_class`, `to_pitch`, `to_spelled` |
-| Scale-step lookup for pads and keys | Interval patterns ([guide](../guides/working-with-scales.md#scale-degrees-over-several-octaves)) |
+| Scale-step lookup for pads and keys | `Scale::pitch_at` ([guide](../guides/working-with-scales.md#scale-degrees-over-several-octaves)) |
+| Explore scales, modes and chord structures | `ScalePattern::NAMED`, `mode`, `ChordQuality::NAMED`, chord symbols |
+| Detect the chord being held, with its inversion | `chord::identify` (complete chords) |
+| Suggest scales for the notes played | `scale::identify` |
 | Correct note names on screen | `SpelledPitch`, `Display`, `SpellingPreference` |
 | Transpose by key or interval | `transpose`, `interval_to` |
 | Interpret the pitch wheel | `PitchBend`, `PitchBendRange`, `to_cents` |
@@ -119,10 +141,9 @@ conversion is one line, shown on the
 
 | M Studio feature | Needs | Module | Phase |
 |---|---|---|---|
-| **Harmony workbench**: explore scales, modes and chord structures | Named scales and chords | [Scales](../modules/scales.md), [Chords](../modules/chords.md) | 2 |
 | Generate diatonic chords; Roman numerals; substitutions | Keys and functions | [Keys](../modules/keys.md), [Harmony](../modules/harmony.md) | 3 |
-| **MIDI harmony analyzer**: detect chords and inversions while playing | Identification with candidates | [Analysis](../modules/analysis.md) | 2 |
-| Identify possible scales; show harmonic context | Scale and key identification | [Analysis](../modules/analysis.md) | 2–3 |
+| **MIDI harmony analyzer**: chords with omitted tones; readings ranked by key | Partial matching, context | [Analysis](../modules/analysis.md) | 3 |
+| Show harmonic context: the key, each chord's function | Key estimation | [Analysis](../modules/analysis.md) | 3–5 |
 | **Progression composer**: build, vary, transpose progressions | Progressions with durations | [Progressions](../modules/progressions.md) | 3 |
 | **Arrangement assistant**: voicings, bass lines, arpeggios within instrument ranges | Voicing generation under constraints | [Voicings](../modules/voicings.md) | 4 |
 
@@ -147,8 +168,8 @@ flowchart LR
 
 ## Recommended first step
 
-Replace the studio's private scale table and step function with interval
-patterns, behind the existing behaviour: the same pads play the same
+Replace the studio's private scale table and step function with
+`Scale::pitch_at`, behind the existing behaviour: the same pads play the same
 MIDI notes, and the display gains correct names. It is a small,
 testable change that exercises the dependency, the pinning and the
 conventions before the larger features depend on them.

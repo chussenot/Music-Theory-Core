@@ -50,7 +50,7 @@ split into rows.
 | Inversion, simple form, addition, subtraction | Implemented | `invert`, `simple`, `+`, `-` |
 | Consonance classification | Implemented | `Interval::consonance` |
 | Parsing and formatting of short names | Implemented | `FromStr`, `Display` |
-| Interval class | Planned, phase 2 | With pitch-class sets |
+| Interval class | Implemented | `Interval::interval_class`, `PitchClassSet::interval_vector` |
 | Long names ("minor third") | Deferred | A presentation concern; arguably an application's |
 | Just-intonation ratios | Planned, phase 5 | |
 
@@ -84,22 +84,30 @@ split into rows.
 
 | Capability | State |
 |---|---|
-| Chord qualities, triads to thirteenths | Planned, phase 2 |
-| Root, bass, slash chords, inversions | Planned, phase 2 |
-| Chord symbols: parse and format | Planned, phase 2 |
-| Identification from notes | Planned, phase 2 |
-| Polychords, clusters, quartal structures | Deferred |
+| Chord qualities, triads to thirteenths; 33 built in | Implemented |
+| Alterations, added and omitted tones, custom qualities from intervals | Implemented |
+| Root, bass, slash chords, inversions | Implemented |
+| Chord symbols: parse and format | Implemented ([grammar](../reference/chord-symbols.md)) |
+| Transposition; structural and enharmonic comparison | Implemented |
+| Identification from notes, complete chords | Implemented |
+| Identification with omitted tones (C7 without its fifth) | Planned, phase 3 |
+| Identification ranked by key or neighbouring chords | Planned, phase 3 |
+| The `alt` symbol | Deferred: it names a family of chords, not one |
+| Polychords, clusters | Deferred |
 
-Chord *tones* can be built today from intervals:
-[Building chords](../guides/building-chords.md).
+Quartal and other unnamed structures can be built with
+`ChordQuality::new`; they have a symbol but are not found by
+identification.
 
 ## Scales and keys
 
 | Capability | State |
 |---|---|
-| Scale patterns and built-in scales | Planned, phase 2 |
-| Modes, degrees | Planned, phase 2 |
-| Scale identification | Planned, phase 2 |
+| Scale patterns; 23 built in; custom patterns | Implemented ([list](../reference/scales.md)) |
+| Modes by rotation, parent scales | Implemented |
+| Degrees, membership, pitches by scale step | Implemented |
+| Scale identification | Implemented |
+| A descending form distinct from the ascending one (melodic minor) | Deferred |
 | Keys and key signatures | Planned, phase 3 |
 | Relative and parallel keys, circle of fifths | Planned, phase 3 |
 | Non-octave and microtonal scales | Deferred |
@@ -128,7 +136,9 @@ Chord *tones* can be built today from intervals:
 | Capability | State |
 |---|---|
 | Interval analysis between pitches | Implemented |
-| Pitch-class sets | Planned, phase 2 |
+| Pitch-class sets, interval vector | Implemented |
+| Chord and scale identification | Implemented; see the two sections above |
+| Normal form, prime form | Deferred |
 | Key estimation | Planned, phase 5 |
 | Melodic contour and motifs | Planned, phase 5 |
 
@@ -138,7 +148,7 @@ Chord *tones* can be built today from intervals:
 |---|---|
 | No runtime dependencies | Implemented |
 | No `unsafe` | Implemented, enforced by lint |
-| Allocation-free operations on value types | Implemented; not yet enforced by a test ([debt](technical-debt.md)) |
+| Allocation-free operations on value types | Implemented, enforced by `tests/allocation.rs` |
 | `serde` feature | Planned, phase 1 remainder |
 | `no_std` | Planned, phase 1 remainder |
 | Publication on crates.io | Planned, phase 6 |

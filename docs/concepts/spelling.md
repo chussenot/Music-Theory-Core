@@ -129,9 +129,11 @@ carries the spelling, so the third of a chord on C♯ comes out as E♯
 because it was reached by a major third, with no preference involved.
 
 !!! note "Planned"
-    A spelling chosen by key ("the black keys of E♭ major are flats") or
-    by chord is part of the planned [keys](../modules/keys.md) module.
-    Today the two tools are the preference and the interval.
+    A spelling chosen by key ("the black keys of E♭ major are flats")
+    is part of the planned [keys](../modules/keys.md) module. Today a
+    [chord](../modules/chords.md) or a [scale](../modules/scales.md)
+    spells its own notes; for a lone note the tools are the preference
+    and the interval.
 
 ## Notation accepted and produced
 

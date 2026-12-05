@@ -1,72 +1,232 @@
 ---
 title: Chords
-description: The planned chord module: structures, construction, symbols, inversion and identification.
-status: planned
+description: The chord module, with chord qualities, chords on a root, chord symbols, inversions and identification from notes.
+status: current
 category: module
 tags:
   - chords
+  - harmony
   - module
 ---
 
 # Chords
 
-**Status: planned for phase 2. Nothing on this page is implemented.**
-The crate has no `chord` module and no chord type.
+`music_theory_core::chord` models a chord as three separate facts: its
+quality, its root, and its bass.
 
-Background: [Chord structures](../concepts/chord-structures.md). What
-can be done today with intervals alone:
-[Building chords](../guides/building-chords.md).
+Background: [Chord structures](../concepts/chord-structures.md). Tasks:
+[Building chords](../guides/building-chords.md),
+[Analyzing chords](../guides/analyzing-chords.md). Symbol grammar:
+[Supported chord symbols](../reference/chord-symbols.md).
 
 ## Scope
 
 | Capability | Status |
 |---|---|
-| Chord structure as a set of intervals above a root | Planned |
-| Triads: major, minor, diminished, augmented, sus2, sus4 | Planned |
-| Sevenths: dominant, major, minor, minor-major, half-diminished, diminished, augmented | Planned |
-| Extensions: 9, maj9, m9, 11, maj11, 13, maj13 | Planned |
-| Alterations: ♭5, ♯5, ♭9, ♯9, ♯11, ♭13 | Planned |
-| Added tones, power chords, arbitrary structures | Planned |
-| Inversions and slash chords | Planned |
-| Construction from root and structure; chord tones | Planned |
-| Parsing and formatting chord symbols | Planned |
-| Identification from notes, with ranked candidates | Planned |
-| Structural and enharmonic comparison; transposition | Planned |
+| Chord quality as spelled intervals above a root | Implemented |
+| Triads: major, minor, diminished, augmented, sus2, sus4 | Implemented |
+| Sevenths: dominant, major, minor, minor-major, half-diminished, diminished, augmented | Implemented |
+| Sixths, ninths, elevenths, thirteenths | Implemented |
+| Alterations: ♭5, ♯5, ♭9, ♯9, ♯11, ♭13 | Implemented |
+| Added tones, omitted third or fifth, power chords | Implemented |
+| Arbitrary qualities from a list of intervals | Implemented |
+| Inversions and slash chords | Implemented |
+| Parsing and formatting chord symbols | Implemented |
+| Structural and enharmonic comparison; transposition | Implemented |
+| Identification from notes, with ranked candidates | Implemented for complete chords |
+| Identification of chords with omitted tones | Planned |
+| The `alt` symbol, polychords | Deferred |
 
-## Design intent
+## Types
 
-These are decisions already taken, because the foundation was built to
-support them. Names are indicative.
+| Type | Is | Size |
+|---|---|---|
+| `ChordQuality` | Up to 8 intervals above the root, sorted | 34 bytes |
+| `Chord` | A quality, a root, an optional bass | 38 bytes |
+| `ChordTones` | An iterator over a chord's tones | |
+| `ChordMatch` | One reading of a set of notes as a chord | |
 
-- **A structure is spelled intervals.** A chord quality is a small
-  sorted set of `Interval` values above the root, not a set of pitch
-  classes. That is what lets a diminished seventh on C contain B𝄫, and
-  what distinguishes C6 from Am7/C.
-- **Three separate facts.** A chord is a structure, a root (`NoteName`),
-  and an optional bass (`NoteName`). Inversion changes the bass only.
-  Octaves and doubling are not part of a chord: they belong to a
-  [voicing](voicings.md).
-- **No allocation in the value type.** A structure holds a bounded
-  number of intervals inline, so a chord stays `Copy` and usable where a
-  pitch is ([realtime considerations](../architecture/realtime.md)).
-- **Data-driven qualities.** Named qualities are a table of structures
-  with their symbols. Adding one is adding a row.
-- **Identification returns candidates.** Never one answer: a ranked list
-  of interpretations, each with its root, structure, bass, the notes it
-  omits or adds, and a score. It runs on a control thread.
+Both `ChordQuality` and `Chord` are `Copy`, hold no pointer, and never
+allocate.
 
-## Open questions
+## Quality, root, bass
 
-| Question | Options |
-|---|---|
-| Chord symbol dialect | One canonical output (`Cmaj7`) with a tolerant parser (`CM7`, `CΔ7`, `Cma7`), or configurable output |
-| Omitted tones | Whether "no fifth" voicings are a structure or an identification concern |
-| Ranking | Which criteria, and whether the caller can weight them |
-| Capacity | The maximum number of tones a structure holds inline |
+```rust
+use music_theory_core::chord::{Chord, ChordQuality};
+use music_theory_core::{Error, Interval, NoteName};
 
-The grammar under consideration is on
-[Supported chord symbols](../reference/chord-symbols.md).
+fn main() -> Result<(), Error> {
+    // A quality is a set of spelled intervals.
+    let quality = ChordQuality::DIMINISHED_SEVENTH;
+    assert_eq!(quality.intervals().last(), Some(&Interval::DIMINISHED_SEVENTH));
+    assert_eq!(quality.name(), Some("diminished seventh"));
+
+    // On a root it becomes a chord, with correctly spelled tones.
+    let chord = Chord::new(NoteName::C, quality)?;
+    let tones: Vec<String> = chord.tones().map(|tone| tone.to_string()).collect();
+    assert_eq!(tones, ["C", "Eb", "Gb", "Bbb"]);
+    assert_eq!(chord.to_string(), "Cdim7");
+
+    // The bass is separate: an inversion changes nothing else.
+    let inverted = chord.with_bass("Eb".parse()?);
+    assert_eq!(inverted.to_string(), "Cdim7/Eb");
+    assert_eq!(inverted.root(), NoteName::C);
+    assert_eq!(inverted.quality(), quality);
+    assert_eq!(inverted.inversion_number(), Some(1));
+    Ok(())
+}
+```
+
+Octaves and doubling are not part of a chord: `C/E` says E is lowest,
+not which E. Placing tones in register is a
+[voicing](voicings.md), which is planned.
+
+## Built-in and custom qualities
+
+The built-in qualities are constants, also listed with their names in
+`ChordQuality::NAMED`:
+
+```rust
+use music_theory_core::chord::ChordQuality;
+
+fn main() {
+    assert_eq!(ChordQuality::NAMED.len(), 33);
+    assert_eq!(ChordQuality::NAMED[0], ("major", ChordQuality::MAJOR));
+    assert_eq!(ChordQuality::MINOR_SEVENTH.to_string(), "m7");
+    assert_eq!(ChordQuality::DOMINANT_THIRTEENTH.len(), 7);
+}
+```
+
+Any other quality is built from intervals, or read from a symbol. It is
+as much a quality as the built-in ones: it has tones, a symbol, and can
+be transposed.
+
+```rust
+use music_theory_core::chord::{Chord, ChordQuality};
+use music_theory_core::{Error, Interval, NoteName};
+
+fn main() -> Result<(), Error> {
+    // The "So What" chord's upper structure: stacked fourths.
+    let quartal = ChordQuality::new(&[
+        Interval::PERFECT_UNISON,
+        Interval::PERFECT_FOURTH,
+        Interval::MINOR_SEVENTH,
+    ])?;
+    assert_eq!(quartal.name(), None);
+    assert_eq!(Chord::new(NoteName::E, quartal)?.to_string(), "E7sus4no5");
+
+    // Read from a symbol instead.
+    let altered: ChordQuality = "7b9#11".parse()?;
+    assert_eq!(altered.len(), 6);
+    Ok(())
+}
+```
+
+`ChordQuality::new` accepts the intervals in any order and checks them:
+the root is included, the others lie between a second and a fourteenth,
+and no two sound the same pitch class. An octave above the root is
+refused, because doubling belongs to a voicing.
+
+## Symbols
+
+`Display` writes one canonical symbol per chord; `FromStr` reads that
+and the common variants.
+
+```rust
+use music_theory_core::chord::Chord;
+use music_theory_core::Error;
+
+fn main() -> Result<(), Error> {
+    for (written, canonical) in [
+        ("CM7", "Cmaj7"),
+        ("C-7", "Cm7"),
+        ("Cø", "Cm7b5"),
+        ("C+7", "C7#5"),
+        ("C7(b9,#11)", "C7b9#11"),
+        ("C°7", "Cdim7"),
+    ] {
+        assert_eq!(written.parse::<Chord>()?.to_string(), canonical);
+    }
+    // The alternate form writes Unicode accidentals.
+    assert_eq!(format!("{:#}", "Bb7#9".parse::<Chord>()?), "B♭7♯9");
+    Ok(())
+}
+```
+
+Every valid quality has a symbol, and the symbol reads back as the same
+quality. That holds for qualities with no conventional name too, and a
+property test checks it over generated qualities.
+
+## Equal, or sounding alike
+
+Two chords are equal when root, quality and bass are equal, spelling
+included. `is_enharmonic_with` compares what sounds.
+
+```rust
+use music_theory_core::chord::Chord;
+use music_theory_core::Error;
+
+fn main() -> Result<(), Error> {
+    let c6: Chord = "C6".parse()?;
+    let am7_over_c: Chord = "Am7/C".parse()?;
+    assert_ne!(c6, am7_over_c);
+    assert!(c6.is_enharmonic_with(am7_over_c));
+    assert_eq!(c6.pitch_class_set(), am7_over_c.pitch_class_set());
+    Ok(())
+}
+```
+
+## Identification
+
+`chord::identify` takes the pitch classes that sound and, optionally,
+the lowest one. It returns every built-in chord made of exactly those
+pitch classes, ranked by fixed rules:
+
+1. readings whose root is the bass;
+2. the more common quality, in the order of `ChordQuality::NAMED`;
+3. the root, from C upward.
+
+```rust
+use music_theory_core::chord::identify;
+use music_theory_core::{Error, NoteName, PitchClassSet, SpellingPreference};
+
+fn main() -> Result<(), Error> {
+    let notes: PitchClassSet = [NoteName::D, NoteName::F, NoteName::A, NoteName::B]
+        .iter()
+        .map(|name| name.pitch_class())
+        .collect();
+
+    let over_d = identify(notes, Some(NoteName::D.pitch_class()));
+    let symbols: Vec<String> = over_d
+        .iter()
+        .map(|candidate| candidate.chord(SpellingPreference::Sharps).map(|c| c.to_string()))
+        .collect::<Result<_, _>>()?;
+    assert_eq!(symbols, ["Dm6", "Bm7b5/D"]);
+    Ok(())
+}
+```
+
+A candidate holds pitch classes; `ChordMatch::chord` spells it, taking a
+preference for the root and giving the bass the spelling the chord
+itself uses for that tone.
+
+**Limits.** Only complete chords are found: C–E–B♭ is not recognized as
+C7 without its fifth. The ranking does not use musical context such as
+the key or the previous chord. Both are planned
+([roadmap](../roadmap/roadmap.md)).
+
+## Cost
+
+| Operation | Allocates | Notes |
+|---|---|---|
+| Construction, tones, inversion, transposition, comparison | No | A few integer operations per tone |
+| Formatting a symbol | No | Writes straight to the formatter |
+| Parsing a symbol | Only on error | The error owns a copy of the input |
+| `identify` | Yes | Returns a `Vec`; tries every built-in quality on every note |
+
+`identify` belongs on a control thread
+([realtime considerations](../architecture/realtime.md)).
 
 ## Depends on
 
-`pitch` and `interval`, both implemented.
+`pitch` and `interval`.

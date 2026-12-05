@@ -10,9 +10,11 @@
 use std::hint::black_box;
 
 use criterion::{criterion_group, criterion_main, Criterion};
+use music_theory_core::chord::{self, Chord, ChordQuality};
 use music_theory_core::midi::{MidiNote, OctaveConvention, PitchBend, PitchBendRange};
+use music_theory_core::scale::{self, Scale, ScalePattern};
 use music_theory_core::tuning::{Cents, Frequency, Tuning, TwelveToneEqualTemperament};
-use music_theory_core::{Interval, SpelledPitch, SpellingPreference};
+use music_theory_core::{Interval, NoteName, PitchClassSet, SpelledPitch, SpellingPreference};
 
 fn pitch_conversion(c: &mut Criterion) {
     let pitch: SpelledPitch = "F#3".parse().expect("valid pitch");
@@ -80,5 +82,76 @@ fn parsing(c: &mut Criterion) {
     group.finish();
 }
 
-criterion_group!(benches, pitch_conversion, interval_calculation, parsing);
+fn scales(c: &mut Criterion) {
+    let scale = Scale::new(NoteName::E_FLAT, ScalePattern::DORIAN).expect("valid scale");
+    let notes = scale.pitch_class_set();
+
+    let mut group = c.benchmark_group("scales");
+    group.bench_function("build a scale and sum its notes", |b| {
+        b.iter(|| {
+            Scale::new(black_box(NoteName::E_FLAT), ScalePattern::DORIAN).map(|scale| {
+                scale
+                    .notes()
+                    .fold(0, |sum, note| sum + note.pitch_class().number())
+            })
+        });
+    });
+    group.bench_function("pitch at a scale offset", |b| {
+        b.iter(|| black_box(scale).pitch_at(3, black_box(17)));
+    });
+    group.bench_function("mode of a pattern", |b| {
+        b.iter(|| black_box(ScalePattern::MELODIC_MINOR).mode(black_box(7)));
+    });
+    group.bench_function("identify a scale (allocates)", |b| {
+        b.iter(|| scale::identify(black_box(notes)));
+    });
+    group.finish();
+}
+
+fn chords(c: &mut Criterion) {
+    let chord: Chord = "Bb13#11/D".parse().expect("valid chord");
+    let notes: PitchClassSet = chord.pitch_class_set();
+
+    let mut group = c.benchmark_group("chords");
+    group.bench_function("build a chord and sum its tones", |b| {
+        b.iter(|| {
+            Chord::new(
+                black_box(NoteName::F_SHARP),
+                ChordQuality::DOMINANT_THIRTEENTH,
+            )
+            .map(|chord| {
+                chord
+                    .tones()
+                    .fold(0, |sum, tone| sum + tone.pitch_class().number())
+            })
+        });
+    });
+    group.bench_function("transpose a chord", |b| {
+        b.iter(|| black_box(chord).transpose(black_box(Interval::MINOR_THIRD)));
+    });
+    group.bench_function("parse a chord symbol", |b| {
+        b.iter(|| black_box("Bb13#11/D").parse::<Chord>());
+    });
+    group.bench_function("format a chord symbol", |b| {
+        let mut buffer = String::with_capacity(32);
+        b.iter(|| {
+            use std::fmt::Write;
+            buffer.clear();
+            write!(buffer, "{}", black_box(chord))
+        });
+    });
+    group.bench_function("identify a chord (allocates)", |b| {
+        b.iter(|| chord::identify(black_box(notes), None));
+    });
+    group.finish();
+}
+
+criterion_group!(
+    benches,
+    pitch_conversion,
+    interval_calculation,
+    parsing,
+    scales,
+    chords
+);
 criterion_main!(benches);

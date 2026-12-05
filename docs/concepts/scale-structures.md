@@ -1,7 +1,7 @@
 ---
 title: Scale Structures
-description: How scales are defined as interval patterns from a tonic, how modes are rotations, and how the planned scale model follows.
-status: draft
+description: How scales are defined as interval patterns from a tonic, how modes are rotations, and why some scales have no single correct spelling.
+status: current
 category: concept
 tags:
   - scales
@@ -11,10 +11,11 @@ tags:
 
 # Scale structures
 
-!!! warning "Concept page for a planned module"
-    The library has no scale type yet. This page explains the theory the
-    [scale module](../modules/scales.md) will model, using intervals.
-    Every example runs.
+This page explains the theory behind the
+[scale module](../modules/scales.md). Its examples build scales from
+bare intervals, to show that nothing more is involved; in practice use
+`Scale` and `ScalePattern`
+([Working with scales](../guides/working-with-scales.md)).
 
 ## A scale is an interval pattern above a tonic
 
@@ -62,8 +63,8 @@ fn main() -> Result<(), Error> {
 }
 ```
 
-This is the data-driven design the scale module will use: one structure
-per scale, no table per tonic.
+This is the design of the [scale module](../modules/scales.md): one
+structure per scale, no table per tonic.
 
 ## Modes are rotations
 
@@ -134,15 +135,17 @@ convention rather than a consequence:
 | Diminished (octatonic) | 8 | One letter must be used twice |
 | Chromatic | 12 | Sharps going up, flats going down, by custom |
 
-The planned model stores a spelled structure for each scale and
-documents the convention chosen, rather than deriving spellings that do
-not exist.
+The library stores a spelled pattern for each of these and documents
+the convention chosen
+([Supported scales](../reference/scales.md#spelling-of-scales-that-do-not-have-seven-notes)),
+rather than deriving spellings that do not exist.
 
 ## Two directions
 
 The melodic minor scale is traditionally different going up (raised
-sixth and seventh) and coming down (natural minor). A scale definition
-therefore may carry two structures. Most have one.
+sixth and seventh) and coming down (natural minor). The library does
+not model direction: `MELODIC_MINOR` is the ascending form, and the
+descending form is `NATURAL_MINOR`.
 
 ## Degrees
 

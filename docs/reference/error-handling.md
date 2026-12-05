@@ -21,6 +21,8 @@ operation returns it.
 | `OutOfRange { quantity }` | A result does not fit the type that holds it | Which quantity |
 | `InvalidInterval { quality, number }` | The number does not take the quality | Both |
 | `InvalidFrequency` | Not a finite, positive number of hertz | Nothing |
+| `InvalidScalePattern` | The intervals do not form a scale: no tonic, not rising, or beyond the octave | Nothing |
+| `InvalidChordQuality` | The intervals do not form a chord: no root, too few or too many tones, or two tones on one pitch class | Nothing |
 
 `Error` is `#[non_exhaustive]`: variants will be added as modules
 arrive, so a `match` needs a wildcard arm. It implements
@@ -28,7 +30,8 @@ arrive, so a `match` needs a wildcard arm. It implements
 
 ### `Notation`: what failed to parse
 
-`NoteLetter`, `Accidental`, `NoteName`, `SpelledPitch`, `Interval`.
+`NoteLetter`, `Accidental`, `NoteName`, `SpelledPitch`, `Interval`,
+`ChordQuality`, `Chord`, `ScalePattern`.
 
 ### `Quantity`: what went out of range
 
@@ -57,6 +60,7 @@ reaches them. In practice:
 | `OutOfRange { PitchBend }` | Common: a deviation beyond the bend range |
 | `InvalidInterval` | When intervals are built from user-chosen parts |
 | `InvalidFrequency` | When frequencies come from measurement or input |
+| `InvalidScalePattern`, `InvalidChordQuality` | When a user defines a scale or chord from intervals |
 | `OutOfRange` for `Accidental`, `Octave`, `AbsolutePitch`, `Interval`, `LineOfFifths` | Only from adversarial or runaway input (127 sharps, octave 127) |
 
 ## Handling

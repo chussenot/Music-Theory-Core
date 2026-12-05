@@ -15,7 +15,10 @@ tags:
     The [harmony](../modules/harmony.md) and
     [progression](../modules/progressions.md) modules are planned. This
     guide shows what intervals already do for progressions. The helper
-    functions are yours to copy; none is part of the library.
+    functions are yours to copy; none is part of the library. Where a
+    helper builds chord tones or scale notes from intervals,
+    [`Chord`](../modules/chords.md) and [`Scale`](../modules/scales.md)
+    now do the same.
 
 ## Degrees are intervals above the tonic
 

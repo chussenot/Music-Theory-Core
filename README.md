@@ -47,11 +47,15 @@ Version 0.1, before its first release. Implemented and tested:
 |---|---|
 | Pitch | `NoteLetter`, `Accidental`, `NoteName`, `SpelledPitch`, `PitchClass`, `AbsolutePitch` |
 | Intervals | `Interval`, `IntervalQuality`, `Direction`, `Consonance` |
+| Chords | `chord::ChordQuality`, `Chord`, chord symbols, `chord::identify` |
+| Scales | `scale::ScalePattern`, `Scale`, modes, `scale::identify` |
+| Sets | `PitchClassSet` |
 | MIDI | `midi::MidiNote`, `OctaveConvention`, `PitchBend`, `PitchBendRange` |
 | Tuning | `tuning::Frequency`, `Cents`, `Tuning`, `TwelveToneEqualTemperament` |
 
-**Not implemented yet:** chords, scales, keys, harmony, progressions and
-voicings. Their designs are documented and marked as planned; see the
+**Not implemented yet:** keys, harmony (Roman numerals, functions),
+progressions and voicings; identification of chords with omitted tones.
+Their designs are documented and marked as planned; see the
 [feature status](docs/roadmap/feature-status.md) and the
 [roadmap](docs/roadmap/roadmap.md).
 
@@ -94,6 +98,8 @@ mkdocs build --strict
 cargo run --example notes
 cargo run --example intervals
 cargo run --example midi_and_frequency
+cargo run --example chords
+cargo run --example scales
 cargo bench
 ```
 
