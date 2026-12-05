@@ -24,6 +24,7 @@ operation returns it.
 | `InvalidScalePattern` | The intervals do not form a scale: no tonic, not rising, or beyond the octave | Nothing |
 | `InvalidChordQuality` | The intervals do not form a chord: no root, too few or too many tones, or two tones on one pitch class | Nothing |
 | `InvalidVoicing` | No pitch, more than twelve, or a search with no voices or an empty range | Nothing |
+| `InvalidTuning` | Fifths that do not close the circle, notes that do not rise within the octave, or a fifth outside the range of a regular tuning | Nothing |
 
 `Error` is `#[non_exhaustive]`: variants will be added as modules
 arrive, so a `match` needs a wildcard arm. It implements
@@ -67,6 +68,7 @@ reaches them. In practice:
 | `InvalidFrequency` | When frequencies come from measurement or input |
 | `InvalidScalePattern`, `InvalidChordQuality` | When a user defines a scale or chord from intervals |
 | `InvalidVoicing` | When pitches or a number of voices come from input |
+| `InvalidTuning` | When a user defines a temperament |
 | `OutOfRange` for `Accidental`, `Octave`, `AbsolutePitch`, `Interval`, `LineOfFifths`, `KeySignature` | Only from adversarial or runaway input (127 sharps, octave 127) |
 
 ## Handling

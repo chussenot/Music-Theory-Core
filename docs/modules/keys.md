@@ -30,7 +30,8 @@ Tasks: [Working with keys](../guides/working-with-keys.md).
 | Spelling a pitch class or a pitch in a key | Implemented |
 | Transposition | Implemented |
 | Keys in the other diatonic modes (D Dorian as a key) | Deferred |
-| Key identification from notes and chords | Planned, in [Analysis](analysis.md) |
+| Key estimation from a distribution of notes | Implemented: [Finding the key](#finding-the-key) |
+| Key estimation that follows a passage or reads chords | Planned, in [Analysis](analysis.md) |
 
 ## Types
 
@@ -193,6 +194,53 @@ subdominant.
 rising from C to D in C major is written with C♯, and this rule says
 D♭. Where the chord is known, its tones are the better guide, which is
 what [`harmony::identify`](harmony.md#from-notes) does.
+
+## Finding the key
+
+`key::estimate` ranks the twenty-four major and minor keys by how well
+a distribution of notes fits each. Give it a weight per pitch class,
+from C upward: a count of notes, or their total duration.
+
+```rust
+use music_theory_core::key::estimate;
+use music_theory_core::{Error, SpelledPitch};
+
+fn main() -> Result<(), Error> {
+    let melody = "F#4 F#4 G4 A4 A4 G4 F#4 E4 D4 D4 E4 F#4 F#4 E4 E4";
+    let mut weights = [0.0; 12];
+    for note in melody.split_whitespace() {
+        let pitch: SpelledPitch = note.parse()?;
+        weights[usize::from(pitch.pitch_class().number())] += 1.0;
+    }
+
+    let estimates = estimate(&weights);
+    assert_eq!(estimates[0].key.to_string(), "D major");
+    // The runner-up shares most of the notes, and is close behind.
+    assert_eq!(estimates[1].key.to_string(), "F# minor");
+    assert!(estimates[0].correlation - estimates[1].correlation < 0.05);
+    Ok(())
+}
+```
+
+The method is Krumhansl and Schmuckler's: each key has a profile of how
+strongly each of the twelve tones belongs to it (the probe-tone ratings
+of Krumhansl and Kessler, 1982), and a key's score is the correlation
+of the weights with its profile, from −1 to 1.
+
+Read the result as a ranking with a margin, not as an answer:
+
+- **It reads a distribution, not music.** No cadence, no last note, no
+  order. Fifteen notes of a tune can fit a neighbouring key almost as
+  well, as above.
+- **Keys that share notes are close.** Relative and neighbouring keys
+  differ only in which notes are dwelt on. Compare the first two
+  correlations before trusting the first.
+- **One key for the whole input.** A modulation blurs the estimate. To
+  follow one, estimate over a moving window yourself.
+- **Weights with no information give an empty list**: all equal, or not
+  all finite and non-negative.
+
+Each key is given under its simplest name: A♭ major, not G♯ major.
 
 ## Reading and writing
 

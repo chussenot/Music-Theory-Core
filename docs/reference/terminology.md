@@ -88,7 +88,11 @@ All of them name things the library implements.
 | **Cent** | A hundredth of an equal-tempered semitone; 1200 to the octave. `tuning::Cents`. |
 | **Concert pitch** | The reference frequency an ensemble tunes to. |
 | **Equal temperament** | A tuning that divides the octave into equal steps. With twelve steps: 12-TET. |
-| **Just intonation** | Tuning by simple whole-number frequency ratios. Not implemented. |
+| **Comma** | The small interval by which two ways of reaching a note disagree: twelve fifths and seven octaves (Pythagorean), four fifths and a major third (syntonic). |
+| **Just intonation** | Tuning by simple whole-number frequency ratios. |
+| **Meantone** | A tuning whose fifths are narrowed so that major thirds are pure or nearly so. |
+| **Regular tuning** | A tuning in which every fifth has the same size. |
+| **Wolf** | The interval left badly out of tune where a chain of fifths is closed into twelve notes. |
 | **Temperament** | A tuning that adjusts pure intervals so that more keys are usable. |
 | **Tuning** | A rule assigning a frequency to each pitch. `tuning::Tuning`. |
 

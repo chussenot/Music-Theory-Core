@@ -497,3 +497,66 @@ pub fn identify(
     readings.sort_by_key(|reading| reading.source);
     Ok(readings)
 }
+
+/// A scale that goes with a chord: a result of [`scales_for`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ChordScale {
+    /// The scale, on the root of the chord.
+    pub scale: Scale,
+    /// The notes of the scale to pass through and not rest on: those a
+    /// semitone above a chord tone, which clash with it when held. The
+    /// fourth of the major scale over a major chord is the usual example.
+    pub avoid: PitchClassSet,
+}
+
+/// The built-in scales on the root of `chord` that contain every tone of
+/// it: what chord-scale theory offers an improviser over that chord.
+///
+/// Scales are ordered by fixed rules:
+///
+/// 1. the fewest [avoid notes](ChordScale::avoid);
+/// 2. the more common pattern, in the order of
+///    [`ScalePattern::NAMED`](crate::scale::ScalePattern::NAMED).
+///
+/// The bass of the chord plays no part. A scale the root cannot spell is
+/// left out. The choice among the results depends on the key and on
+/// taste, which this function does not know: in C major a D minor
+/// seventh chord takes the Dorian mode because that is the scale of the
+/// key, not because it comes first here.
+///
+/// The result is allocated.
+///
+/// ```
+/// use music_theory_core::chord::Chord;
+/// use music_theory_core::harmony::scales_for;
+///
+/// # fn main() -> Result<(), music_theory_core::Error> {
+/// let chord: Chord = "G7".parse()?;
+/// let scales = scales_for(chord);
+/// let names: Vec<&str> = scales
+///     .iter()
+///     .filter_map(|found| found.scale.pattern().name())
+///     .collect();
+/// assert!(names.contains(&"mixolydian"));
+/// assert!(!names.contains(&"major"));
+/// # Ok(())
+/// # }
+/// ```
+#[must_use]
+pub fn scales_for(chord: Chord) -> Vec<ChordScale> {
+    let tones = chord.pitch_class_set();
+    let mut found: Vec<(usize, ChordScale)> = Vec::new();
+    for (rank, &(_, pattern)) in ScalePattern::NAMED.iter().enumerate() {
+        let Ok(scale) = Scale::new(chord.root(), pattern) else {
+            continue;
+        };
+        let notes = scale.pitch_class_set();
+        if !tones.is_subset_of(notes) {
+            continue;
+        }
+        let avoid = notes.difference(tones).intersection(tones.transpose(1));
+        found.push((rank, ChordScale { scale, avoid }));
+    }
+    found.sort_by_key(|&(rank, found)| (found.avoid.len(), rank));
+    found.into_iter().map(|(_, found)| found).collect()
+}

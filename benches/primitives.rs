@@ -16,7 +16,10 @@ use music_theory_core::key::Key;
 use music_theory_core::midi::{MidiNote, OctaveConvention, PitchBend, PitchBendRange};
 use music_theory_core::progression::Progression;
 use music_theory_core::scale::{self, Scale, ScalePattern};
-use music_theory_core::tuning::{Cents, Frequency, Tuning, TwelveToneEqualTemperament};
+use music_theory_core::tuning::{
+    Cents, Frequency, KeyboardTuning, RegularTuning, SpelledTuning, Tuning,
+    TwelveToneEqualTemperament,
+};
 use music_theory_core::voicing::{check, Search, Voicing};
 use music_theory_core::{
     AbsolutePitch, Interval, NoteName, PitchClassSet, SpelledPitch, SpellingPreference,
@@ -231,6 +234,43 @@ fn voicings(c: &mut Criterion) {
     group.finish();
 }
 
+fn tunings_and_analysis(c: &mut Criterion) {
+    let keyboard = KeyboardTuning::werckmeister_iii(Frequency::A440);
+    let regular = RegularTuning::quarter_comma_meantone(Frequency::A440);
+    let spelled: SpelledPitch = "G#4".parse().expect("a pitch");
+    let frequency = Frequency::new(417.3).expect("a frequency");
+    let partial: PitchClassSet = [NoteName::C, NoteName::E, NoteName::B_FLAT]
+        .iter()
+        .map(|name| name.pitch_class())
+        .collect();
+    let weights = [5.0, 0.0, 3.0, 0.0, 4.0, 2.0, 0.0, 4.0, 0.0, 2.0, 0.0, 1.0];
+    let chord: Chord = "G7".parse().expect("a chord");
+
+    let mut group = c.benchmark_group("tunings and analysis");
+    group.bench_function("keyboard tuning: pitch to frequency", |b| {
+        b.iter(|| black_box(keyboard).frequency(black_box(spelled.to_absolute())));
+    });
+    group.bench_function("regular tuning: spelled pitch to frequency", |b| {
+        b.iter(|| black_box(regular).frequency_of(black_box(spelled)));
+    });
+    group.bench_function("keyboard tuning: nearest pitch", |b| {
+        b.iter(|| black_box(keyboard).nearest_pitch(black_box(frequency)));
+    });
+    group.bench_function("build a temperament", |b| {
+        b.iter(|| KeyboardTuning::vallotti(black_box(Frequency::A440)));
+    });
+    group.bench_function("identify a chord with omissions (allocates)", |b| {
+        b.iter(|| chord::identify_partial(black_box(partial), None));
+    });
+    group.bench_function("estimate a key (allocates)", |b| {
+        b.iter(|| music_theory_core::key::estimate(black_box(&weights)));
+    });
+    group.bench_function("scales for a chord (allocates)", |b| {
+        b.iter(|| music_theory_core::harmony::scales_for(black_box(chord)));
+    });
+    group.finish();
+}
+
 criterion_group!(
     benches,
     pitch_conversion,
@@ -239,6 +279,7 @@ criterion_group!(
     scales,
     chords,
     keys_and_harmony,
-    voicings
+    voicings,
+    tunings_and_analysis
 );
 criterion_main!(benches);

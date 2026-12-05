@@ -34,7 +34,7 @@ Background: [Chord structures](../concepts/chord-structures.md). Tasks:
 | Parsing and formatting chord symbols | Implemented |
 | Structural and enharmonic comparison; transposition | Implemented |
 | Identification from notes, with ranked candidates | Implemented for complete chords |
-| Identification of chords with omitted tones | Planned |
+| Identification of chords with the fifth left out | Implemented: `identify_partial` |
 | The `alt` symbol, polychords | Deferred |
 
 ## Types
@@ -210,12 +210,45 @@ A candidate holds pitch classes; `ChordMatch::chord` spells it, taking a
 preference for the root and giving the bass the spelling the chord
 itself uses for that tone.
 
-**Limits.** Only complete chords are found: C–E–B♭ is not recognized as
-C7 without its fifth; that is planned
-([technical debt](../roadmap/technical-debt.md)). This function knows no
-key. When the key is known,
+**Limits.** `identify` finds complete chords only; for C–E–B♭ see
+[below](#with-tones-left-out). This function knows no key. When the key is known,
 [`harmony::identify`](harmony.md#from-notes) names the candidates as the
 key does and ranks them by how well they fit it.
+
+### With tones left out
+
+Players leave tones out. `identify_partial` also finds the chords the
+notes would be with two common omissions, and says what is missing:
+
+- the perfect fifth of a chord of four or more tones;
+- the perfect eleventh of a thirteenth chord.
+
+```rust
+use music_theory_core::chord::{identify, identify_partial};
+use music_theory_core::{Error, NoteName, PitchClassSet, SpellingPreference};
+
+fn main() -> Result<(), Error> {
+    let notes: PitchClassSet = [NoteName::C, NoteName::E, NoteName::B_FLAT]
+        .iter()
+        .map(|name| name.pitch_class())
+        .collect();
+    let bass = Some(NoteName::C.pitch_class());
+
+    assert!(identify(notes, bass).is_empty());
+
+    let found = identify_partial(notes, bass);
+    assert_eq!(found[0].chord.chord(SpellingPreference::Flats)?.to_string(), "C7");
+    assert!(found[0].omitted.contains(NoteName::G.pitch_class()));
+    Ok(())
+}
+```
+
+Complete chords come first, in the order `identify` gives them; then
+readings with one omission, then two. The root is never taken to be
+missing, and an incomplete reading needs three notes. Other omissions
+(the third, the root of a rootless voicing) are not recognized: each
+one multiplies the readings, and choosing among them needs the context
+this function does not have.
 
 ## Cost
 

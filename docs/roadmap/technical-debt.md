@@ -28,19 +28,41 @@ condition under which it should be paid.
 - **Shape of the fix.** A default `std` feature; `alloc` for the parse
   error; `libm` behind a feature for `tuning`.
 
-### Chord identification finds complete chords only
+### Chord identification recognizes two omissions only
 
-- **What.** `chord::identify` matches the notes exactly against the
-  built-in qualities. C–E–B♭ is not read as C7 without its fifth, and a
-  chord with an extra note is not read as its nearest neighbour.
-- **Why accepted.** Exact matching has no threshold to tune and no
-  false positives. Partial matching needs a ranking between "C7 without
-  a fifth" and other readings, and the convincing rankings use a key.
-- **Pay when.** M Studio's live analyzer is built: players routinely
-  omit the fifth.
-- **Shape of the fix.** A second pass that allows named omissions, with
-  the omission reported on the candidate and ranked after exact
-  readings.
+- **What.** `chord::identify_partial` allows a missing fifth, and a
+  missing eleventh in a thirteenth chord. A chord without its root or
+  third, or with an extra note, is not read as its nearest neighbour.
+  `harmony::identify` takes complete chords only.
+- **Why accepted.** Each further omission multiplies the readings, and
+  choosing among them needs a key or the neighbouring chords.
+- **Pay when.** M Studio's analyzer meets rootless voicings in real
+  playing.
+- **Shape of the fix.** Partial readings ranked by `harmony::analyze`
+  in the session's key, with the root allowed missing when another
+  voice is known to play it.
+
+### Key estimation reads a distribution
+
+- **What.** `key::estimate` correlates pitch-class weights with fixed
+  profiles. It has no order, no cadence, no modulation, and one set of
+  profiles.
+- **Why accepted.** It is the published baseline, deterministic and
+  cheap, and its weakness (relative keys score close) is visible in the
+  result.
+- **Pay when.** M Studio shows a key for a passage and users see it
+  flip between relatives.
+- **Shape of the fix.** A windowed estimate with a penalty for changing
+  key, and other profile sets as a parameter.
+
+### Tunings have twelve notes and pure octaves
+
+- **What.** `KeyboardTuning` stores twelve offsets and repeats at the
+  octave; `RegularTuning` has pure octaves. No stretch tuning, no
+  division of the octave other than twelve, no tuning files.
+- **Pay when.** Sonomorph takes a tuning table and someone wants 19 or
+  31 tones. That needs a pitch type that is not twelve-tone
+  ([Future research](research.md)).
 
 ### Identification allocates and is linear in the tables
 

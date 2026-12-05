@@ -99,8 +99,8 @@ musical value.
 
 A feature is documented as implemented when its behaviour is implemented
 and tested. The crate exposes no type, trait method or enum variant for
-a capability it does not have. The `Tuning` trait has one implementation
-because one temperament is implemented.
+a capability it does not have. A temperament is listed when its frequencies are
+checked against a published table.
 
 *Rules out:* stub modules; `todo!()` behind a public function; an enum
 variant for a temperament with no conversion behind it.

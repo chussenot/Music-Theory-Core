@@ -406,3 +406,122 @@ pub fn identify(notes: PitchClassSet, bass: Option<PitchClass>) -> Vec<ChordMatc
         .map(|(_, _, candidate)| candidate)
         .collect()
 }
+
+/// One way of reading a collection of notes as a chord that may have
+/// tones left out: a result of [`identify_partial`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct PartialChordMatch {
+    /// The candidate chord.
+    pub chord: ChordMatch,
+    /// The tones of that chord the notes do not have. Empty when the
+    /// notes are the whole chord.
+    pub omitted: PitchClassSet,
+}
+
+/// The tones of `quality` that players leave out, as pitch classes
+/// above a root on C.
+fn omissible(quality: ChordQuality) -> PitchClassSet {
+    let mut set = PitchClassSet::EMPTY;
+    let intervals = quality.intervals();
+    let class = |interval: &Interval| PitchClass::from_semitones(interval.semitones());
+    if intervals.len() >= 4 && quality.contains(Interval::PERFECT_FIFTH) {
+        set = set.with(class(&Interval::PERFECT_FIFTH));
+    }
+    let eleventh = intervals
+        .iter()
+        .find(|interval| interval.number() == 11 && interval.semitones() == 17);
+    if let (Some(eleventh), true) = (
+        eleventh,
+        intervals.iter().any(|interval| interval.number() == 13),
+    ) {
+        set = set.with(class(eleventh));
+    }
+    set
+}
+
+/// The built-in chords that `notes` are, or would be with the tones
+/// players commonly leave out, best first. `bass` is the lowest note, if
+/// it is known, as for [`identify`].
+///
+/// Two omissions are recognized, and no others:
+///
+/// - the perfect fifth of a chord of four or more tones: C, E and B♭
+///   are C7;
+/// - the perfect eleventh of a thirteenth chord, which is how that chord
+///   is usually played.
+///
+/// The root is never taken to be missing, and at least three notes must
+/// sound for an incomplete reading. Candidates are ranked by fixed
+/// rules:
+///
+/// 1. the fewest omitted tones: complete chords first, in the order
+///    [`identify`] gives them;
+/// 2. readings whose root is the bass, when a bass is given;
+/// 3. the more common quality, in the order of [`ChordQuality::NAMED`];
+/// 4. the root, from C upward.
+///
+/// Leaving tones out makes more readings fit: expect several, and take
+/// the order as a default, not a verdict. The result is allocated.
+///
+/// ```
+/// use music_theory_core::chord::identify_partial;
+/// use music_theory_core::{NoteName, PitchClassSet, SpellingPreference};
+///
+/// # fn main() -> Result<(), music_theory_core::Error> {
+/// let notes: PitchClassSet = [NoteName::C, NoteName::E, NoteName::B_FLAT]
+///     .iter()
+///     .map(|name| name.pitch_class())
+///     .collect();
+/// let found = identify_partial(notes, Some(NoteName::C.pitch_class()));
+/// let best = found[0];
+/// assert_eq!(best.chord.chord(SpellingPreference::Flats)?.to_string(), "C7");
+/// assert_eq!(best.omitted.len(), 1);
+/// assert!(best.omitted.contains(NoteName::G.pitch_class()));
+/// # Ok(())
+/// # }
+/// ```
+#[must_use]
+pub fn identify_partial(notes: PitchClassSet, bass: Option<PitchClass>) -> Vec<PartialChordMatch> {
+    let notes = bass.map_or(notes, |bass| notes.with(bass));
+    let mut candidates: Vec<(bool, usize, PartialChordMatch)> = Vec::new();
+    for (rank, &(_, quality)) in ChordQuality::NAMED.iter().enumerate() {
+        let shape = quality.pitch_class_set();
+        let optional = omissible(quality);
+        for root in notes {
+            let shift = i32::from(root.number());
+            let tones = shape.transpose(shift);
+            if !notes.is_subset_of(tones) {
+                continue;
+            }
+            let omitted = tones.difference(notes);
+            let allowed = notes.len() >= 3 && omitted.is_subset_of(optional.transpose(shift));
+            if omitted.is_empty() || allowed {
+                let bass = bass.filter(|&bass| bass != root);
+                candidates.push((
+                    bass.is_some(),
+                    rank,
+                    PartialChordMatch {
+                        chord: ChordMatch {
+                            root,
+                            quality,
+                            bass,
+                        },
+                        omitted,
+                    },
+                ));
+            }
+        }
+    }
+    candidates.sort_by_key(|&(inverted, rank, candidate)| {
+        (
+            candidate.omitted.len(),
+            inverted,
+            rank,
+            candidate.chord.root,
+        )
+    });
+    candidates
+        .into_iter()
+        .map(|(_, _, candidate)| candidate)
+        .collect()
+}

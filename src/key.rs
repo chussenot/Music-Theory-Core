@@ -830,3 +830,106 @@ impl FromStr for Key {
         Self::new(tonic, mode).map_err(|_| error())
     }
 }
+
+/// One candidate of [`estimate`]: a key, and how well the notes fit it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct KeyEstimate {
+    /// The candidate key, under its simplest name.
+    pub key: Key,
+    /// The correlation between the notes and the profile of the key,
+    /// from -1 to 1. Higher fits better.
+    pub correlation: f64,
+}
+
+/// How much each degree of a major key is heard to belong to it, from
+/// the tonic upward by semitone: the probe-tone ratings of Krumhansl and
+/// Kessler (1982).
+const MAJOR_PROFILE: [f64; 12] = [
+    6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88,
+];
+
+/// The same for a minor key.
+const MINOR_PROFILE: [f64; 12] = [
+    6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17,
+];
+
+/// The correlation of `weights`, read from `tonic` upward, with
+/// `profile`.
+fn correlation(weights: &[f64; 12], tonic: usize, profile: &[f64; 12]) -> f64 {
+    let mean = |values: &[f64; 12]| values.iter().sum::<f64>() / 12.0;
+    let (weight_mean, profile_mean) = (mean(weights), mean(profile));
+    let (mut product, mut weight_spread, mut profile_spread) = (0.0, 0.0, 0.0);
+    for (degree, rating) in profile.iter().enumerate() {
+        let weight = weights[(tonic + degree) % 12] - weight_mean;
+        let rating = rating - profile_mean;
+        product += weight * rating;
+        weight_spread += weight * weight;
+        profile_spread += rating * rating;
+    }
+    product / (weight_spread * profile_spread).sqrt()
+}
+
+/// The twenty-four major and minor keys, from the one the notes fit
+/// best.
+///
+/// `weights` says how much of each pitch class there is, from C upward
+/// by semitone: total duration, or a count of notes. Only the proportions
+/// matter.
+///
+/// This is the Krumhansl–Schmuckler method: each key has a profile of
+/// how strongly each of the twelve tones belongs to it, and the estimate
+/// is the correlation of the weights with that profile. It reads a
+/// distribution, not a sequence: it does not hear a cadence, follow a
+/// modulation, or know which note came last. Relative keys share their
+/// notes and are separated only by which are dwelt on, so compare the
+/// first two results before trusting the first.
+///
+/// Returns an empty list when the weights carry no information: all
+/// equal, or not all finite and non-negative. Ties keep the order major
+/// before minor, then the tonic from C upward. The result is allocated.
+///
+/// ```
+/// use music_theory_core::key::estimate;
+/// use music_theory_core::SpelledPitch;
+///
+/// # fn main() -> Result<(), music_theory_core::Error> {
+/// // The opening of "Ode to Joy" in D: count each note.
+/// let melody = "F#4 F#4 G4 A4 A4 G4 F#4 E4 D4 D4 E4 F#4 F#4 E4 E4";
+/// let mut weights = [0.0; 12];
+/// for note in melody.split_whitespace() {
+///     let pitch: SpelledPitch = note.parse()?;
+///     weights[usize::from(pitch.pitch_class().number())] += 1.0;
+/// }
+/// let estimates = estimate(&weights);
+/// assert_eq!(estimates.len(), 24);
+/// assert_eq!(estimates[0].key.to_string(), "D major");
+/// assert!(estimates[0].correlation > estimates[1].correlation);
+/// # Ok(())
+/// # }
+/// ```
+#[must_use]
+pub fn estimate(weights: &[f64; 12]) -> Vec<KeyEstimate> {
+    let usable = weights
+        .iter()
+        .all(|weight| weight.is_finite() && *weight >= 0.0);
+    let flat = weights.iter().all(|weight| *weight == weights[0]);
+    if !usable || flat {
+        return Vec::new();
+    }
+    let mut estimates = Vec::with_capacity(24);
+    for (mode, profile) in [(Mode::Major, &MAJOR_PROFILE), (Mode::Minor, &MINOR_PROFILE)] {
+        for tonic in PitchClass::ALL {
+            let name = tonic.spell(crate::pitch::SpellingPreference::Sharps);
+            let Ok(key) = Key::new(name, mode).and_then(Key::simplest_enharmonic) else {
+                continue;
+            };
+            estimates.push(KeyEstimate {
+                key,
+                correlation: correlation(weights, usize::from(tonic.number()), profile),
+            });
+        }
+    }
+    // Stable: equal correlations keep the order they were made in.
+    estimates.sort_by(|a, b| b.correlation.total_cmp(&a.correlation));
+    estimates
+}

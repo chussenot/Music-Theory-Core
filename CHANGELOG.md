@@ -34,6 +34,16 @@ the project follows [Semantic Versioning](https://semver.org/).
   notes.
 - Progressions: `Progression` in Roman numerals, realized in any key
   and read back from chords; cadence identification.
+- Tunings: `KeyboardTuning`, any twelve notes repeating at the octave,
+  with Pythagorean, quarter-comma meantone, Werckmeister III, Kirnberger
+  III, Vallotti and a just scale built in, and constructors from a
+  circle of fifths or from cents; `RegularTuning` and the
+  `SpelledTuning` trait for tunings that tell G♯ from A♭; `Cents`
+  constants for the commas and pure intervals, `Cents::from_ratio`.
+- Analysis: `chord::identify_partial` (chords with the fifth left out),
+  `key::estimate` (key from a distribution of notes),
+  `harmony::scales_for` (the scales that go with a chord, with avoid
+  notes).
 - Voicings: `Voicing` (up to twelve pitches, lowest first), the close,
   stacked, open and rootless positions of a chord, drops and rotations;
   `Search`, which lists the voicings of a chord within a range and
@@ -44,7 +54,7 @@ the project follows [Semantic Versioning](https://semver.org/).
   transposition and the interval vector.
 - `Interval::AUGMENTED_SIXTH`.
 - `Error::InvalidScalePattern`, `Error::InvalidChordQuality`;
-  `Quantity::Degree`, `Quantity::KeySignature`; `Error::InvalidVoicing`.
+  `Quantity::Degree`, `Quantity::KeySignature`; `Error::InvalidVoicing`, `Error::InvalidTuning`.
 - A single `Error` type for all fallible operations.
 - A test that value operations do not allocate.
 - Documentation site, with every Rust example compiled as a test.

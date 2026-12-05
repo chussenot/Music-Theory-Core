@@ -35,7 +35,7 @@ Notation: [Roman numerals](../reference/roman-numerals.md).
 | Identification of notes in a key | Implemented for complete chords |
 | Inversions in numerals (figured bass) | Deferred: [why](../reference/roman-numerals.md#what-is-not-read) |
 | Other substitution rules (relative, diminished) | Planned |
-| Chord-scale compatibility | Planned, phase 5 |
+| The scales that go with a chord | Implemented: `scales_for` |
 | Pivot chords between two keys | Planned |
 | Tension and resolution descriptors | Planned |
 
@@ -286,14 +286,54 @@ fn main() -> Result<(), Error> {
 }
 ```
 
+## Scales for a chord
+
+`scales_for(chord)` lists the built-in scales on the root of the chord
+that contain all its tones: what chord-scale theory offers an improviser.
+
+```rust
+use music_theory_core::chord::Chord;
+use music_theory_core::harmony::scales_for;
+use music_theory_core::scale::ScalePattern;
+use music_theory_core::{Error, NoteName, PitchClassSet};
+
+fn main() -> Result<(), Error> {
+    let chord: Chord = "Cmaj7".parse()?;
+    let scales = scales_for(chord);
+
+    let names: Vec<&str> = scales.iter().filter_map(|s| s.scale.pattern().name()).collect();
+    assert_eq!(&names[..2], ["lydian", "major"]);
+    assert!(!names.contains(&"mixolydian")); // It has B flat.
+
+    // The major scale has one avoid note over Cmaj7: F, a semitone above E.
+    let major = scales.iter().find(|s| s.scale.pattern() == ScalePattern::MAJOR);
+    let avoid = major.map(|found| found.avoid);
+    assert_eq!(avoid, Some(PitchClassSet::EMPTY.with(NoteName::F.pitch_class())));
+    Ok(())
+}
+```
+
+Each result has its **avoid notes**: the notes of the scale a semitone
+above a chord tone, which clash with it when held. Scales with fewer
+avoid notes come first, then the more common pattern.
+
+The rule is mechanical. Practice accepts the flat ninth over a dominant
+seventh chord, which the rule still marks; and the choice among the
+results depends on the key, which this function does not know. In C
+major a D minor seventh chord takes the Dorian mode because that is the
+scale of the key.
+
 ## Limits
 
 - **Context stops at the key.** The chord before and after are not
   considered, so `analyze` cannot tell a secondary dominant that
   resolves from one that does not.
-- **The key is given, not found.** Key estimation is planned
-  ([Analysis](analysis.md)).
-- **Complete chords only**, as in `chord::identify`.
+- **The key is given, not found.** To find it from the notes, see
+  [`key::estimate`](keys.md#finding-the-key).
+- **Complete chords only** in `harmony::identify`, as in
+  `chord::identify`. For chords with the fifth left out, use
+  [`chord::identify_partial`](chords.md#with-tones-left-out) and
+  `analyze` each candidate.
 
 ## Cost
 

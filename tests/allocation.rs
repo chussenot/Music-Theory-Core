@@ -16,7 +16,10 @@ use music_theory_core::harmony::{diatonic_chord, dominant_of, tritone_substitute
 use music_theory_core::key::{Degree, Key};
 use music_theory_core::midi::{MidiNote, OctaveConvention, PitchBend, PitchBendRange};
 use music_theory_core::scale::{Scale, ScalePattern};
-use music_theory_core::tuning::{Cents, Frequency, Tuning, TwelveToneEqualTemperament};
+use music_theory_core::tuning::{
+    Cents, Frequency, KeyboardTuning, RegularTuning, SpelledTuning, Tuning,
+    TwelveToneEqualTemperament,
+};
 use music_theory_core::voicing::{RootlessForm, Voicing};
 use music_theory_core::{
     AbsolutePitch, Interval, NoteName, PitchClassSet, SpelledPitch, SpellingPreference,
@@ -284,6 +287,35 @@ fn voicing_operations_do_not_allocate() {
             black_box(leading.common_tones());
             black_box(formatted(voicing));
         }
+    });
+    assert_eq!(count, 0);
+}
+
+#[test]
+fn temperaments_do_not_allocate() {
+    let count = allocations(|| {
+        let a4 = black_box(Frequency::A440);
+        let pitch: SpelledPitch = black_box("G#3").parse().expect("a pitch");
+        let keyboards = [
+            KeyboardTuning::equal(a4),
+            KeyboardTuning::pythagorean(a4),
+            KeyboardTuning::quarter_comma_meantone(a4),
+            KeyboardTuning::werckmeister_iii(a4),
+            KeyboardTuning::kirnberger_iii(a4),
+            KeyboardTuning::vallotti(a4),
+            KeyboardTuning::just(a4).transposed_to(pitch.pitch_class()),
+        ];
+        for tuning in keyboards {
+            let frequency = tuning.frequency(pitch.to_absolute());
+            black_box(tuning.nearest_pitch(frequency).expect("in range"));
+            black_box(tuning.deviation(pitch.pitch_class()));
+            black_box(tuning.frequency_of(pitch));
+        }
+        let regular = RegularTuning::meantone(black_box(1.0 / 6.0), a4).expect("in range");
+        black_box(regular.frequency_of(pitch));
+        black_box(regular.keyboard(NoteName::E_FLAT).expect("a keyboard"));
+        black_box(TwelveToneEqualTemperament::A440.frequency_of(pitch));
+        black_box(Cents::from_ratio(3, 2));
     });
     assert_eq!(count, 0);
 }

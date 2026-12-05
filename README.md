@@ -55,11 +55,12 @@ Version 0.1, before its first release. Implemented and tested:
 | Progressions | `progression::Progression`, cadences |
 | Voicings | `voicing::Voicing`, positions and drops, `voicing::Search`, voice-leading distance |
 | MIDI | `midi::MidiNote`, `OctaveConvention`, `PitchBend`, `PitchBendRange` |
-| Tuning | `tuning::Frequency`, `Cents`, `Tuning`, `TwelveToneEqualTemperament` |
+| Tuning | `tuning::Frequency`, `Cents`, `Tuning`, `TwelveToneEqualTemperament`, `KeyboardTuning` (temperaments, just scales), `RegularTuning` |
+| Analysis | `chord::identify_partial`, `key::estimate`, `harmony::scales_for` |
 
-**Not implemented yet:** key estimation; other tunings than equal
-temperament; voicing a whole progression at once;
-identification of chords with omitted tones; durations in progressions.
+**Not implemented yet:** melody analysis; key estimation that follows a
+modulation; divisions of the octave other than twelve; voicing a whole
+progression at once; durations in progressions.
 Their designs are documented and marked as planned; see the
 [feature status](docs/roadmap/feature-status.md) and the
 [roadmap](docs/roadmap/roadmap.md).
@@ -108,6 +109,8 @@ cargo run --example scales
 cargo run --example keys
 cargo run --example progressions
 cargo run --example voicings
+cargo run --example temperaments
+cargo run --example analysis
 cargo bench
 ```
 

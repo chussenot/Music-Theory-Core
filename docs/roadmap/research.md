@@ -20,14 +20,19 @@ meantone and just intonation they differ, by about 41 cents in
 quarter-comma meantone. The `Tuning` trait takes an `AbsolutePitch`,
 which has already discarded the spelling.
 
-| Option | Consequence |
-|---|---|
-| A second trait taking `SpelledPitch` | Two interfaces; consumers choose by what they have |
-| Make `Tuning` generic over the pitch type | One name, more complex signatures |
-| Keep twelve keys per octave; a tuning picks one spelling per key | What a physical keyboard does; loses the distinction |
+Decided in phase 5, by taking two of the three options at once:
 
-The third matches Sonomorph, which sounds what a keyboard sends. The
-first is the likely addition for notation-aware use. Not decided.
+- twelve keys per octave, with the tuning choosing one spelling per
+  key: `KeyboardTuning`, which is what Sonomorph and any MIDI
+  instrument need;
+- a second trait taking a `SpelledPitch`: `SpelledTuning`, implemented
+  by `RegularTuning` and, ignoring the spelling, by every `Tuning`.
+
+Making `Tuning` generic over the pitch type was rejected: one name, but
+every signature that mentions a tuning would carry a parameter.
+
+Still open: just intonation that chooses its commas from the harmony,
+which is neither a table nor a function of the spelling.
 
 ## Pitch outside twelve tones
 

@@ -21,7 +21,7 @@ Everything `pub` and documented in the crate, as shown by `cargo doc`:
 | `music_theory_core::pitch` | The pitch types again, under their module |
 | `music_theory_core::interval` | The interval types again, under their module |
 | `music_theory_core::midi` | `MidiNote`, `OctaveConvention`, `PitchBend`, `PitchBendRange` |
-| `music_theory_core::tuning` | `Frequency`, `Cents`, `Tuning`, `TwelveToneEqualTemperament` |
+| `music_theory_core::tuning` | `Frequency`, `Cents`, `Tuning`, `SpelledTuning`, `TwelveToneEqualTemperament`, `KeyboardTuning`, `RegularTuning` |
 
 The following are part of the contract as much as the signatures are:
 
