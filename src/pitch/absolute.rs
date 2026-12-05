@@ -1,4 +1,4 @@
-use super::{PitchClass, SpelledPitch, SpellingPreference};
+use super::{PitchClass, PitchClassSet, SpelledPitch, SpellingPreference};
 use crate::error::{Error, Quantity};
 
 /// A pitch class in an octave, with no spelling: the unspelled counterpart
@@ -89,6 +89,59 @@ impl AbsolutePitch {
         i32::from(self.0)
             .checked_add(semitones)
             .and_then(|semitones| Self::from_semitones_from_c0(semitones).ok())
+    }
+
+    /// The pitch of class `class` at this pitch or the first above it.
+    ///
+    /// ```
+    /// use music_theory_core::{AbsolutePitch, PitchClass};
+    ///
+    /// let g = PitchClass::from_semitones(7);
+    /// let above = AbsolutePitch::C4.at_or_above(g).expect("in range");
+    /// assert_eq!(above.semitones_to(AbsolutePitch::C4), -7);
+    /// let c = PitchClass::from_semitones(0);
+    /// assert_eq!(AbsolutePitch::C4.at_or_above(c), Some(AbsolutePitch::C4));
+    /// ```
+    ///
+    /// `None` if that pitch is beyond the range.
+    #[must_use]
+    pub fn at_or_above(self, class: PitchClass) -> Option<Self> {
+        self.transpose(i32::from(self.pitch_class().semitones_up_to(class)))
+    }
+
+    /// The pitch nearest to this one whose class is in `classes`: this
+    /// pitch itself if its class is. Of two equally near, the higher.
+    ///
+    /// This snaps a note to a scale, a key or a chord:
+    ///
+    /// ```
+    /// use music_theory_core::scale::{Scale, ScalePattern};
+    /// use music_theory_core::{AbsolutePitch, NoteName};
+    ///
+    /// # fn main() -> Result<(), music_theory_core::Error> {
+    /// let scale = Scale::new(NoteName::C, ScalePattern::MAJOR_PENTATONIC)?;
+    /// let f4 = AbsolutePitch::C4.transpose(5).expect("in range");
+    /// let snapped = f4.nearest_in(scale.pitch_class_set()).expect("in range");
+    /// // F is a semitone above E and two below G.
+    /// assert_eq!(AbsolutePitch::C4.semitones_to(snapped), 4);
+    /// # Ok(())
+    /// # }
+    /// ```
+    ///
+    /// `None` if `classes` is empty, or if the nearest pitch is beyond
+    /// the range.
+    #[must_use]
+    pub fn nearest_in(self, classes: PitchClassSet) -> Option<Self> {
+        (0..=6).find_map(|distance| {
+            [distance, -distance].into_iter().find_map(|offset| {
+                let class = self.pitch_class().transpose(offset);
+                if classes.contains(class) {
+                    self.transpose(offset)
+                } else {
+                    None
+                }
+            })
+        })
     }
 
     /// The simplest spelling of this pitch: a natural, or one sharp or

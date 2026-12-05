@@ -193,6 +193,7 @@ impl Voicing {
 
 /// A motion between two voices that some styles avoid.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum FindingKind {
     /// Two voices a perfect fifth apart, or a fifth and octaves, move
     /// in the same direction to another perfect fifth.

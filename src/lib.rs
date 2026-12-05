@@ -142,6 +142,7 @@ mod documentation {
         GuidesWorkingWithVoicings = "guides/working-with-voicings.md";
         Index = "index.md";
         IntegrationApiCompatibility = "integration/api-compatibility.md";
+        IntegrationApiReview = "integration/api-review.md";
         IntegrationFfi = "integration/ffi.md";
         IntegrationMidiBoundaries = "integration/midi-boundaries.md";
         IntegrationMstudio = "integration/mstudio.md";

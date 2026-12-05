@@ -10,6 +10,11 @@ tags:
 
 # Sonomorph integration
 
+!!! note "Where this stands"
+    Sonomorph does not depend on the library yet. What it computes today,
+    and how the library answers it, is in the
+    [API review](api-review.md#what-the-consumers-do-today).
+
 Sonomorph is the audio engine: it renders scores to audio and plays
 instruments live. It owns synthesis, playback and rendering.
 

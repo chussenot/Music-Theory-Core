@@ -237,6 +237,7 @@ impl FromStr for Progression {
 
 /// The kinds of cadence [`Progression::cadences`] recognizes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum CadenceKind {
     /// Dominant to tonic: `V I`.
     Authentic,
@@ -251,6 +252,7 @@ pub enum CadenceKind {
 
 /// A cadence found in a progression.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub struct Cadence {
     /// Which cadence it is.
     pub kind: CadenceKind,

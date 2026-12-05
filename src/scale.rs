@@ -137,7 +137,8 @@ patterns! {
 }
 
 /// Other names [`ScalePattern::from_name`] reads.
-const ALIASES: [(&str, ScalePattern); 4] = [
+const ALIASES: [(&str, ScalePattern); 5] = [
+    ("pentatonic", ScalePattern::MAJOR_PENTATONIC),
     ("ionian", ScalePattern::MAJOR),
     ("aeolian", ScalePattern::NATURAL_MINOR),
     ("minor", ScalePattern::NATURAL_MINOR),
@@ -600,6 +601,7 @@ impl ExactSizeIterator for ScaleNotes {}
 /// One way of reading a collection of notes as a scale: a result of
 /// [`identify`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub struct ScaleMatch {
     /// The tonic of the candidate scale.
     pub tonic: PitchClass,

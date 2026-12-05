@@ -4,7 +4,7 @@
 use music_theory_core::chord::Chord;
 use music_theory_core::harmony::{analyze, RomanNumeral, Source};
 use music_theory_core::key::{Key, Mode};
-use music_theory_core::progression::{Cadence, CadenceKind, Progression};
+use music_theory_core::progression::{CadenceKind, Progression};
 use music_theory_core::{Error, Notation};
 
 fn key(text: &str) -> Key {
@@ -29,7 +29,7 @@ fn cadences(text: &str) -> Vec<(usize, CadenceKind)> {
     progression(text)
         .cadences()
         .iter()
-        .map(|&Cadence { kind, index }| (index, kind))
+        .map(|cadence| (cadence.index, cadence.kind))
         .collect()
 }
 

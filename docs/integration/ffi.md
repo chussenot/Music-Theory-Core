@@ -16,10 +16,32 @@ be approached, so that nothing done now closes the door.
 
 ## Is it needed?
 
-Both consumers are Rust programs. M Studio is Rust throughout.
-Sonomorph has a C engine, but its C side is the *callee*: Rust calls
-into C, and the engine takes plain numbers. Nothing in C needs to call
-music theory today.
+Looked at again in the phase 6 [API review](api-review.md), against
+the consumers' code. The picture is less simple than "both are Rust":
+
+- **M Studio** is Rust at run time, and its Rust needs little theory.
+  Its richest theory (chord symbols, voice leading, snapping to a key)
+  is in a Python script that composes a piece offline.
+- **Sonomorph** has a C engine. Rust calls into C with plain numbers,
+  but the C side also *contains* theory: note-name parsers, frequency
+  tables, and the key signatures of its ABC reader.
+
+So there are now two places where theory lives outside Rust.
+
+**Decision: still no bindings.** Ranked:
+
+1. **No bindings; move the caller.** The Python script is a build-time
+   tool with one user. Rewriting its theory in Rust, or leaving it as
+   it is, both cost less than maintaining Python bindings. The C
+   tables in Sonomorph are small and fixed; the one that is wrong (key
+   signatures) is a small fix in C.
+2. **Python bindings**, if composition scripts multiply. This is the
+   nearest trigger.
+3. **A C ABI**, only if Sonomorph's C engine is to stop carrying its
+   own tables. Nothing calls for it.
+
+Revisit when a second Python tool appears, or when a host that is not
+Rust wants chord or scale logic.
 
 A foreign interface becomes worth its cost when one of these appears:
 
@@ -29,8 +51,7 @@ A foreign interface becomes worth its cost when one of these appears:
 | A scripting layer for composition tools | Python bindings |
 | A browser-based harmony tool | WebAssembly |
 
-None is on the roadmap. The decision is revisited in phase 6
-([roadmap](../roadmap/roadmap.md)).
+None is on the roadmap.
 
 ## What makes it feasible later
 

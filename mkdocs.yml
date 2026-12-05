@@ -124,6 +124,7 @@ nav:
       - Sonomorph Integration: integration/sonomorph.md
       - MIDI Integration Boundaries: integration/midi-boundaries.md
       - Public API and Compatibility: integration/api-compatibility.md
+      - API Review Before 1.0: integration/api-review.md
       - Future FFI Strategy: integration/ffi.md
   - Reference:
       - API Conventions: reference/api-conventions.md

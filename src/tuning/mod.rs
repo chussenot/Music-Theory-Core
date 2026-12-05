@@ -277,6 +277,36 @@ impl TwelveToneEqualTemperament {
             + 12.0 * (frequency.hertz() / self.a4.hertz()).log2()
     }
 
+    /// The frequency of a fractional pitch: `semitones` above C0, so
+    /// that 57.0 is A4 and 57.5 a quarter tone above it. The inverse of
+    /// [`Self::semitones_from_c0`].
+    ///
+    /// For an engine whose pitch is a fractional MIDI note number, with
+    /// middle C at 60, subtract 12 first.
+    ///
+    /// ```
+    /// use music_theory_core::tuning::TwelveToneEqualTemperament;
+    ///
+    /// # fn main() -> Result<(), music_theory_core::Error> {
+    /// let tuning = TwelveToneEqualTemperament::A440;
+    /// assert!((tuning.frequency_at(57.0)?.hertz() - 440.0).abs() < 1e-9);
+    /// let midi = 60.5_f32; // a quarter tone above middle C
+    /// let frequency = tuning.frequency_at(f64::from(midi) - 12.0)?;
+    /// assert!((frequency.hertz() - 269.29).abs() < 0.01);
+    /// # Ok(())
+    /// # }
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidFrequency`] if `semitones` is not finite, or so
+    /// far from the reference that the frequency is not a finite,
+    /// positive number.
+    pub fn frequency_at(self, semitones: f64) -> Result<Frequency, Error> {
+        let from_a4 = semitones - f64::from(AbsolutePitch::A4.semitones_from_c0());
+        Frequency::new(self.a4.hertz() * (from_a4 / 12.0).exp2())
+    }
+
     /// The pitch nearest to `frequency`, and how far the frequency is
     /// from it.
     ///

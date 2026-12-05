@@ -833,6 +833,7 @@ impl FromStr for Key {
 
 /// One candidate of [`estimate`]: a key, and how well the notes fit it.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
 pub struct KeyEstimate {
     /// The candidate key, under its simplest name.
     pub key: Key,

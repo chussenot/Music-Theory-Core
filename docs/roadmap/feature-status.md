@@ -28,6 +28,7 @@ split into rows.
 | Note letters and accidentals, any number of sharps or flats | Implemented | `NoteLetter`, `Accidental` |
 | Note names; parsing and formatting, ASCII and Unicode | Implemented | `NoteName` |
 | Spelled pitches with octave | Implemented | `SpelledPitch` |
+| The nearest pitch of a class, or within a set; the next at or above | Implemented | `AbsolutePitch::nearest_in`, `at_or_above` |
 | Pitch classes, with arithmetic modulo 12 | Implemented | `PitchClass` |
 | Absolute pitches without spelling | Implemented | `AbsolutePitch` |
 | Enharmonic comparison | Implemented | `is_enharmonic_with` |
@@ -53,6 +54,7 @@ split into rows.
 | Interval class | Implemented | `Interval::interval_class`, `PitchClassSet::interval_vector` |
 | Long names ("minor third") | Deferred | A presentation concern; arguably an application's |
 | Pure intervals and commas in cents; ratio to cents | Implemented | `tuning::Cents` |
+| Frequency of a fractional pitch | Implemented | `TwelveToneEqualTemperament::frequency_at` |
 
 ## MIDI
 
@@ -179,7 +181,7 @@ identification.
 | No runtime dependencies | Implemented |
 | No `unsafe` | Implemented, enforced by lint |
 | Allocation-free operations on value types | Implemented, enforced by `tests/allocation.rs` |
-| `serde` feature | Planned, phase 1 remainder |
+| `serde` feature | Deferred: no consumer serializes a music type |
 | `no_std` | Planned, phase 1 remainder |
 | Publication on crates.io | Planned, phase 6 |
 | Bindings for other languages | Deferred ([FFI](../integration/ffi.md)) |

@@ -176,6 +176,7 @@ pub fn tritone_substitute(chord: Chord) -> Result<Option<Chord>, Error> {
 /// [`Analysis`] gives. The order of the variants is the order readings
 /// are ranked in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
 pub enum Source {
     /// Every note of the chord belongs to the key's scale: the major
     /// scale, or the natural minor.
@@ -204,6 +205,7 @@ pub enum Source {
 
 /// One reading of a chord in a key: a result of [`analyze`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub struct Analysis {
     /// The chord that was read.
     pub chord: Chord,
@@ -500,6 +502,7 @@ pub fn identify(
 
 /// A scale that goes with a chord: a result of [`scales_for`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub struct ChordScale {
     /// The scale, on the root of the chord.
     pub scale: Scale,
