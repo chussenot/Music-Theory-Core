@@ -95,6 +95,7 @@ nav:
       - MIDI Conventions: concepts/midi-conventions.md
       - Chord Structures: concepts/chord-structures.md
       - Scale Structures: concepts/scale-structures.md
+      - Keys and Harmonic Function: concepts/keys-and-functions.md
   - Modules:
       - Pitch: modules/pitch.md
       - Intervals: modules/intervals.md
@@ -113,6 +114,7 @@ nav:
       - Building Chords: guides/building-chords.md
       - Working with Scales: guides/working-with-scales.md
       - Analyzing Chords: guides/analyzing-chords.md
+      - Working with Keys: guides/working-with-keys.md
       - Building Progressions: guides/building-progressions.md
       - Working with Voicings: guides/working-with-voicings.md
       - Tuning and Frequency Conversion: guides/tuning-and-frequency.md
@@ -130,6 +132,7 @@ nav:
       - Musical Notation Conventions: reference/notation.md
       - Supported Chord Symbols: reference/chord-symbols.md
       - Supported Scales: reference/scales.md
+      - Roman Numerals: reference/roman-numerals.md
       - MIDI Mapping: reference/midi-mapping.md
   - Roadmap:
       - Development Roadmap: roadmap/roadmap.md

@@ -282,3 +282,210 @@ proptest! {
         }
     }
 }
+
+/// Keys, degrees, Roman numerals and progressions.
+mod harmony {
+    use super::{name, quality};
+    use music_theory_core::harmony::{analyze, diatonic_chord, RomanNumeral};
+    use music_theory_core::key::{Degree, Key, KeySignature, Mode};
+    use music_theory_core::progression::Progression;
+    use music_theory_core::{Accidental, NoteLetter, PitchClass};
+    use proptest::prelude::*;
+
+    fn mode() -> impl Strategy<Value = Mode> {
+        prop::sample::select(vec![Mode::Major, Mode::Minor])
+    }
+
+    /// Any key on a tonic with up to two accidentals: the thirty common
+    /// ones and many that are only theoretical.
+    fn key() -> impl Strategy<Value = Key> {
+        (name(), mode()).prop_map(|(tonic, mode)| Key::new(tonic, mode).expect("in range"))
+    }
+
+    fn degree() -> impl Strategy<Value = Degree> {
+        (1u8..=7, -2i8..=2).prop_map(|(number, alteration)| {
+            Degree::new(number, Accidental::new(alteration)).expect("one to seven")
+        })
+    }
+
+    fn numeral() -> impl Strategy<Value = RomanNumeral> {
+        (degree(), quality(), prop::option::of((degree(), mode()))).prop_map(
+            |(degree, quality, target)| {
+                let numeral = RomanNumeral::new(degree, quality);
+                match target {
+                    Some((target, mode)) => numeral.applied_to(target, mode),
+                    None => numeral,
+                }
+            },
+        )
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(2000))]
+
+        #[test]
+        fn a_key_and_its_relative_share_a_signature(key in key()) {
+            let relative = key.relative().expect("in range");
+            prop_assert_eq!(relative.signature(), key.signature());
+            prop_assert_eq!(relative.relative(), Ok(key));
+            prop_assert_eq!(relative.pitch_class_set(), key.pitch_class_set());
+            prop_assert_eq!(key.parallel().expect("in range").parallel(), Ok(key));
+            prop_assert_eq!(key.circle_distance(relative), 0);
+        }
+
+        #[test]
+        fn a_signature_names_the_notes_of_its_keys(key in key()) {
+            let signature = key.signature();
+            for note in key.scale().notes() {
+                prop_assert_eq!(signature.note(note.letter()), note);
+            }
+            let altered: i32 = NoteLetter::ALL
+                .iter()
+                .map(|&letter| i32::from(signature.accidental_of(letter).semitones()))
+                .sum();
+            prop_assert_eq!(altered, signature.fifths());
+            let own = match key.mode() {
+                Mode::Major => signature.major_key(),
+                Mode::Minor => signature.minor_key(),
+            };
+            prop_assert_eq!(own, Ok(key));
+        }
+
+        #[test]
+        fn signatures_alter_whole_letters(fifths in -889i32..=889) {
+            let signature = KeySignature::new(fifths).expect("in range");
+            let total: i32 = NoteLetter::ALL
+                .iter()
+                .map(|&letter| i32::from(signature.accidental_of(letter).semitones()))
+                .sum();
+            prop_assert_eq!(total, fifths);
+            prop_assert_eq!(i32::from(signature.sharps()) - i32::from(signature.flats()), fifths);
+        }
+
+        #[test]
+        fn the_dominant_key_has_one_more_sharp(key in key()) {
+            let dominant = key.dominant().expect("in range");
+            prop_assert_eq!(key.fifths_to(dominant), 1);
+            prop_assert_eq!(dominant.subdominant(), Ok(key));
+            prop_assert_eq!(key.circle_distance(dominant), 1);
+        }
+
+        #[test]
+        fn the_simplest_enharmonic_key_sounds_the_same(key in key()) {
+            let simplest = key.simplest_enharmonic().expect("in range");
+            prop_assert!(simplest.is_enharmonic_with(key));
+            prop_assert!(simplest.signature().fifths().abs() <= 6);
+            prop_assert_eq!(simplest.simplest_enharmonic(), Ok(simplest));
+            if key.signature().fifths().abs() <= 6 {
+                prop_assert_eq!(simplest, key);
+            }
+        }
+
+        #[test]
+        fn a_degree_and_its_note_determine_each_other(key in key(), degree in degree()) {
+            let note = key.note_at(degree).expect("in range");
+            prop_assert_eq!(key.degree_of(note), Ok(degree));
+            prop_assert_eq!(degree.to_string().parse(), Ok(degree));
+            prop_assert_eq!(format!("{degree:#}").parse(), Ok(degree));
+        }
+
+        #[test]
+        fn a_key_names_each_pitch_class_once_and_truly(key in key(), semitones in 0i32..12) {
+            let class = PitchClass::from_semitones(semitones);
+            let note = key.spell(class).expect("in range");
+            prop_assert_eq!(note.pitch_class(), class);
+            // A note of the key keeps the name the key gives it.
+            if let Some(position) = key.scale().degree_of_pitch_class(class) {
+                prop_assert_eq!(key.scale().note(position), Some(note));
+            }
+        }
+
+        #[test]
+        fn every_numeral_survives_its_text(numeral in numeral()) {
+            let text = numeral.to_string();
+            prop_assert_eq!(text.parse(), Ok(numeral), "{}", text);
+            let unicode = format!("{numeral:#}");
+            prop_assert_eq!(unicode.parse(), Ok(numeral), "{}", unicode);
+        }
+
+        #[test]
+        fn parsing_a_numeral_never_panics(input in "[b#]{0,2}[IViv]{0,4}[a-zA-Z0-9#b/()+°øΔ-]{0,10}") {
+            if let Ok(numeral) = input.parse::<RomanNumeral>() {
+                prop_assert_eq!(numeral.to_string().parse(), Ok(numeral));
+            }
+        }
+
+        #[test]
+        fn a_numeral_and_its_chord_determine_each_other(
+            key in key(),
+            degree in degree(),
+            quality in quality(),
+        ) {
+            let numeral = RomanNumeral::new(degree, quality);
+            let chord = numeral.chord_in(key).expect("in range");
+            prop_assert_eq!(key.degree_of(chord.root()), Ok(degree));
+            prop_assert_eq!(RomanNumeral::from_chord(chord, key), Ok(numeral));
+        }
+
+        #[test]
+        fn an_applied_numeral_is_read_in_the_key_of_its_target(
+            key in key(),
+            numeral in numeral(),
+        ) {
+            let chord = numeral.chord_in(key).expect("in range");
+            if let Some((target, mode)) = numeral.target() {
+                let local = Key::new(key.note_at(target).expect("in range"), mode);
+                let local = local.expect("in range");
+                let plain = RomanNumeral::new(numeral.degree(), numeral.quality());
+                prop_assert_eq!(plain.chord_in(local), Ok(chord));
+            }
+        }
+
+        #[test]
+        fn every_reading_of_a_chord_is_that_chord(
+            key in key(),
+            degree in degree(),
+            quality in quality(),
+        ) {
+            let chord = RomanNumeral::new(degree, quality).chord_in(key).expect("in range");
+            let readings = analyze(chord, key).expect("in range");
+            prop_assert!(!readings.is_empty());
+            prop_assert!(readings.windows(2).all(|pair| pair[0].source <= pair[1].source));
+            for reading in readings {
+                prop_assert_eq!(reading.numeral.chord_in(key), Ok(chord));
+            }
+        }
+
+        #[test]
+        fn diatonic_chords_use_the_notes_of_their_scale(
+            key in key(),
+            degree in 1usize..=7,
+            tones in 2usize..=7,
+        ) {
+            let scale = key.scale();
+            let chord = diatonic_chord(scale, degree, tones).expect("a chord");
+            prop_assert_eq!(chord.len(), tones);
+            prop_assert_eq!(Some(chord.root()), scale.note(degree));
+            prop_assert!(chord.tones().all(|tone| scale.contains(tone)));
+        }
+
+        #[test]
+        fn a_progression_survives_its_text_and_any_key(
+            numerals in prop::collection::vec(numeral(), 0..8),
+            key in key(),
+        ) {
+            let progression = Progression::new(numerals);
+            prop_assert_eq!(progression.to_string().parse(), Ok(progression.clone()));
+            let chords = progression.chords_in(key).expect("in range");
+            prop_assert_eq!(chords.len(), progression.len());
+            let plain: Progression = progression
+                .numerals()
+                .iter()
+                .filter(|numeral| !numeral.is_applied())
+                .copied()
+                .collect();
+            let chords = plain.chords_in(key).expect("in range");
+            prop_assert_eq!(Progression::from_chords(&chords, key), Ok(plain));
+        }
+    }
+}

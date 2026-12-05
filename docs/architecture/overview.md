@@ -82,7 +82,7 @@ flowchart LR
 
 | Layer | Question it answers | Types |
 |---|---|---|
-| Notation | What is written? | `NoteLetter`, `Accidental`, `NoteName`, `SpelledPitch`, `Interval`, `chord::Chord`, `scale::Scale` |
+| Notation | What is written? | `NoteLetter`, `Accidental`, `NoteName`, `SpelledPitch`, `Interval`, `chord::Chord`, `scale::Scale`, `key::Key`, `harmony::RomanNumeral` |
 | The twelve tones | Which key is it? | `PitchClass`, `PitchClassSet`, `AbsolutePitch`, `midi::MidiNote` |
 | Sound | What does it sound like? | `tuning::Frequency`, `tuning::Cents` |
 
@@ -100,7 +100,11 @@ Chords and scales are structures of intervals on a note name: a
 layer and reach the twelve tones through `PitchClassSet`, which is also
 what identification takes as input.
 
-The modules to come (keys, harmony, progressions, voicings) sit above
-these and depend downward only.
+A `Key` is a tonic and a mode. `harmony` reads chords in a key, as
+Roman numerals, and `progression` strings numerals into sequences that
+belong to no key until given one.
+
+The module to come (voicings) sits above these and depends downward
+only.
 The [dependency graph](dependency-graph.md) shows them, and
 [module boundaries](module-boundaries.md) says what each one owns.

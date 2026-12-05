@@ -36,7 +36,10 @@ scales built on it.
 | [Tuning](modules/tuning.md) | Frequencies, cents, twelve-tone equal temperament | Implemented |
 | [Chords](modules/chords.md) | Chord qualities, chord symbols, inversions, identification from notes | Implemented |
 | [Scales](modules/scales.md) | Scale patterns, degrees, modes, identification from notes | Implemented |
-| [Keys](modules/keys.md), [Harmony](modules/harmony.md), [Progressions](modules/progressions.md), [Voicings](modules/voicings.md) | See each page | Planned |
+| [Keys](modules/keys.md) | Major and minor keys, signatures, related keys, degrees, spelling by key | Implemented |
+| [Harmony](modules/harmony.md) | Roman numerals, diatonic and borrowed chords, function, analysis of a chord in a key | Implemented |
+| [Progressions](modules/progressions.md) | Chord sequences in Roman numerals, realized in any key; cadences | Implemented |
+| [Voicings](modules/voicings.md) | See the page | Planned |
 
 The [feature status](roadmap/feature-status.md) page is the detailed
 list, and the [roadmap](roadmap/roadmap.md) says what comes next.

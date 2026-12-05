@@ -22,11 +22,14 @@ the thing it recognizes, and this page is the map.
 | Pitch-class set of a collection | [`PitchClassSet`](pitch.md#pitch-class-sets) | Implemented |
 | Interval content of a collection | `PitchClassSet::interval_vector` | Implemented |
 | Chord identification | [`chord::identify`](chords.md#identification) | Implemented for complete chords |
+| Chord identification in a key | [`harmony::identify`](harmony.md#from-notes) | Implemented for complete chords |
+| A chord's reading in a key: numeral, source, function | [`harmony::analyze`](harmony.md#analysis) | Implemented |
+| Cadences in a progression | [`Progression::cadences`](progressions.md#cadences) | Implemented, from pairs of chords |
 | Scale identification | [`scale::identify`](scales.md#identification) | Implemented |
 | Chords with omitted or added tones | | Planned |
-| Identification that uses context (key, previous chord) | | Planned, phase 3 |
+| Readings that use the neighbouring chords | | Planned |
 | Tonal centre and key estimation | | Planned, phase 5 |
-| Harmonic analysis of a progression | | Planned, phase 3 |
+| Harmonic analysis of a progression, following changes of key | | Planned |
 | Chord-scale relationships | | Planned, phase 5 |
 | Voice-leading analysis | | Planned, phase 4 |
 | Melodic contour | | Planned, phase 5 |
@@ -78,7 +81,7 @@ fn main() -> Result<(), Error> {
 ## What candidates do not carry yet
 
 Candidates state what they are (root, quality, bass; tonic, pattern,
-unused notes). They do not carry a numeric score, and they do not
+unused notes; numeral and source). They do not carry a numeric score, and they do not
 explain a partial match, because partial matches are not produced.
 Both come with identification of incomplete chords.
 
@@ -87,14 +90,15 @@ Both come with identification of incomplete chords.
 An earlier design put all identification in one module at the top of
 the dependency graph. In practice chord identification needs only the
 chord table and scale identification only the scale table, so each sits
-in its own module and depends on nothing else. A separate module is
-reserved for analyses that genuinely span several: key estimation, and
-harmonic analysis of a progression.
+in its own module. Reading a chord in a key needs chords, scales and
+keys, and sits in `harmony`, which is where those three meet. A
+separate module is reserved for what none of them can hold: key
+estimation, and analysis that follows a passage through several keys.
 
 ## Open questions
 
 | Question | Options |
 |---|---|
-| Context | How a known key or previous chord is passed in to narrow or reorder the candidates |
+| Context beyond the key | How the neighbouring chords are passed in to reorder the readings of each |
 | Incomplete chords | Which omissions are recognized (the fifth, the root), and how they are ranked against complete readings |
 | Incremental use | Whether a live analyzer needs a stateful form that updates as notes arrive, or whether re-running on each change is fast enough |

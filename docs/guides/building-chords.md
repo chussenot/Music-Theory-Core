@@ -132,8 +132,10 @@ fn main() -> Result<(), Error> {
 }
 ```
 
-A dedicated API for the chords of a key, with Roman numerals, is planned
-with [harmony](../modules/harmony.md).
+The library has this built in, for any scale and any number of tones:
+[`harmony::diatonic_chord`](../modules/harmony.md#the-chords-of-a-scale).
+For the chords of a key with their Roman numerals, see
+[Building progressions](building-progressions.md).
 
 ## Inversions
 

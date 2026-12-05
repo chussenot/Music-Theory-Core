@@ -31,7 +31,8 @@ arrive, so a `match` needs a wildcard arm. It implements
 ### `Notation`: what failed to parse
 
 `NoteLetter`, `Accidental`, `NoteName`, `SpelledPitch`, `Interval`,
-`ChordQuality`, `Chord`, `ScalePattern`.
+`ChordQuality`, `Chord`, `ScalePattern`, `Key`, `Degree`,
+`RomanNumeral`, `Progression`.
 
 ### `Quantity`: what went out of range
 
@@ -45,6 +46,8 @@ arrive, so a `match` needs a wildcard arm. It implements
 | `MidiNote` | 0 to 127 | `MidiNote::new`, `from_pitch` |
 | `PitchBend` | 0 to 16383; within the bend range | `PitchBend` constructors, `from_cents` |
 | `PitchBendRange` | Semitones ≤ 127, cents ≤ 99, not zero | `PitchBendRange::new` |
+| `Degree` | 1 to 7; a degree the scale has | `Degree::new`, `harmony::diatonic_chord` |
+| `KeySignature` | 889 sharps or flats | `KeySignature::new` |
 
 Both enums are `#[non_exhaustive]`.
 
@@ -58,10 +61,11 @@ reaches them. In practice:
 | `Parse` | Common: any text from a user or a file |
 | `OutOfRange { MidiNote }` | Common: a chord transposed off the keyboard |
 | `OutOfRange { PitchBend }` | Common: a deviation beyond the bend range |
+| `OutOfRange { Degree }` | When degrees come from input |
 | `InvalidInterval` | When intervals are built from user-chosen parts |
 | `InvalidFrequency` | When frequencies come from measurement or input |
 | `InvalidScalePattern`, `InvalidChordQuality` | When a user defines a scale or chord from intervals |
-| `OutOfRange` for `Accidental`, `Octave`, `AbsolutePitch`, `Interval`, `LineOfFifths` | Only from adversarial or runaway input (127 sharps, octave 127) |
+| `OutOfRange` for `Accidental`, `Octave`, `AbsolutePitch`, `Interval`, `LineOfFifths`, `KeySignature` | Only from adversarial or runaway input (127 sharps, octave 127) |
 
 ## Handling
 

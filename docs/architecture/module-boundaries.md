@@ -20,8 +20,11 @@ tags:
 | `tuning` | Frequencies, cents, the `Tuning` trait, twelve-tone equal temperament | Any temperament not yet implemented; anything about spelling |
 | `chord` | Chord qualities as sets of intervals, chords on a root with an optional bass, inversions, chord symbols, identification from pitch classes | Octaves, doubling and register (a voicing); a chord's role in a key |
 | `scale` | Scale patterns, scales on a tonic, degrees, modes by rotation, identification from pitch classes | Keys and signatures; which scale fits a chord |
+| `key` | Major and minor keys, signatures, related keys, degrees against the major scale, spelling by key | Chords; finding the key from notes |
+| `harmony` | Roman numerals, the chords of a scale, function, substitution rules, the reading of a chord in a key | Sequences of chords; time |
+| `progression` | Sequences of Roman numerals, their realization in a key, cadences | Durations and metre; voicing |
 
-Three rules hold between them:
+Four rules hold between them:
 
 - `pitch` and `interval` know about each other and about nothing else.
   They are the notation layer.
@@ -30,21 +33,20 @@ Three rules hold between them:
   about, and tested, without either.
 - `chord` and `scale` build on the notation layer and not on each other.
   What relates them (the chords of a scale, the scales of a chord)
-  belongs to the planned `harmony` module.
+  belongs to `harmony`.
+- `key` knows scales and not chords; `harmony` is where chords, scales
+  and keys meet; `progression` sees chords only through `harmony`.
 
 ## Planned modules
 
-Each planned module has a page under [Modules](../modules/keys.md)
+Each planned module has a page under [Modules](../modules/voicings.md)
 with its scope. Their boundaries are fixed now so that the foundation
 does not have to change when they arrive:
 
 | Module | Will own | Builds on |
 |---|---|---|
-| `key` | Keys, signatures, the circle of fifths, tonal context | `pitch`, `interval`, `scale` |
-| `harmony` | Diatonic chords, functions, Roman numerals, substitutions | `chord`, `scale`, `key` |
-| `progression` | Sequences of chords with durations, cadences, variations | `harmony` |
 | `voicing` | Assignment of chord tones to voices and registers, voice leading | `chord`, `pitch` |
-| `analysis` | Interpretations that span several modules: key estimation, harmonic analysis. Chord and scale identification already live in `chord` and `scale` | All of the above |
+| `analysis` | Key estimation, and harmonic analysis that follows a passage. Identification and the reading of one chord already live in `chord`, `scale` and `harmony` | All of the above |
 
 A module may depend on those listed in its row and below it, never on
 one above. `analysis` is last because it only reads the others.

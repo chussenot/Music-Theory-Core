@@ -23,9 +23,9 @@ flowchart BT
     tuning["tuning"]
     chord["chord"]
     scale["scale"]
-    key["key"]:::planned
-    harmony["harmony"]:::planned
-    progression["progression"]:::planned
+    key["key"]
+    harmony["harmony"]
+    progression["progression"]
     voicing["voicing"]:::planned
     analysis["analysis"]:::planned
 
@@ -37,10 +37,12 @@ flowchart BT
     chord --> pitch
     scale --> interval
     scale --> pitch
-    key -.-> scale
-    harmony -.-> chord
-    harmony -.-> key
-    progression -.-> harmony
+    key --> scale
+    harmony --> chord
+    harmony --> scale
+    harmony --> key
+    progression --> harmony
+    progression --> key
     voicing -.-> chord
     analysis -.-> progression
     analysis -.-> voicing
@@ -57,6 +59,10 @@ Notes on the edges that exist:
   dependency between the two.
 - `chord` and `scale` use `pitch` and `interval` and do not know each
   other.
+- `key` builds on `scale`. `harmony` is the first module that uses
+  `chord`, `scale` and `key` together, and `progression` reaches chords
+  only through it. Edges to `pitch` and `interval`, which every module
+  has, are left out above `chord` and `scale`.
 - Nothing depends on `midi`. No musical concept is defined in terms of
   a MIDI number.
 

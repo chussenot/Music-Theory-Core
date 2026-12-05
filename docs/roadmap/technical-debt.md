@@ -54,6 +54,46 @@ condition under which it should be paid.
 - **Shape of the fix.** A caller-supplied buffer or an iterator; a table
   indexed by pitch-class set.
 
+### Harmonic analysis reads one chord at a time
+
+- **What.** `harmony::analyze` knows the key and nothing else. It cannot
+  prefer `V7/ii` because the next chord is `ii`, follow a change of key,
+  or find the key in the first place.
+- **Why accepted.** A reading that depends only on its inputs is
+  testable chord by chord. Sequence-aware analysis needs a model of how
+  keys change, which is a design of its own.
+- **Pay when.** M Studio's analyzer shows harmonic context for a
+  passage, not a chord.
+- **Shape of the fix.** An analysis over a `Progression` of chords that
+  re-ranks each chord's readings by its neighbours, built on `analyze`.
+
+### Roman numerals have no inversion
+
+- **What.** `RomanNumeral` holds no bass and reads no figured bass.
+  `from_chord` drops the bass of the chord it is given.
+- **Why accepted.** `I6` cannot mean both an added sixth and a first
+  inversion, and figures name seventh chords whose quality depends on
+  the key. [The reasoning](../reference/roman-numerals.md#what-is-not-read).
+- **Pay when.** A consumer needs to store inversions in key-independent
+  form: a bass line written in numerals.
+- **Shape of the fix.** An optional bass degree on the numeral with its
+  own notation, not figures.
+
+### Progressions carry no time
+
+- **What.** A `Progression` is an ordered list of numerals.
+- **Why accepted.** No operation in the module uses time, and a
+  duration type is a commitment to a unit and a metre.
+- **Pay when.** Voicing or rhythm work needs a chord to last.
+
+### Harmonic function is coarse
+
+- **What.** Function comes from the degree of the root alone: a minor
+  `v` is a dominant, and `bVII` has none.
+- **Why accepted.** It is the uncontested core of the three-function
+  model. Refinements differ between traditions.
+- **Pay when.** A consumer wants to choose a tradition.
+
 ### Chord symbols: what is not read
 
 - **What.** `alt`, polychords, lowercase roots, whitespace inside a

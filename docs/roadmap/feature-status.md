@@ -33,7 +33,7 @@ split into rows.
 | Enharmonic comparison | Implemented | `is_enharmonic_with` |
 | Respelling with sharps or flats | Implemented | `respell`, `spell` |
 | Line-of-fifths position | Implemented | `NoteName::fifths` |
-| Spelling chosen by key | Planned, phase 3 | |
+| Spelling chosen by key | Implemented | `Key::spell`, `Key::spell_pitch` |
 | Spelling chosen by melodic direction | Deferred | Needs melodic context; phase 5 at the earliest |
 | Other naming systems (solfège, German) | Deferred | No consumer needs them |
 | Microtonal accidentals | Deferred | [Research](research.md) |
@@ -90,8 +90,9 @@ split into rows.
 | Chord symbols: parse and format | Implemented ([grammar](../reference/chord-symbols.md)) |
 | Transposition; structural and enharmonic comparison | Implemented |
 | Identification from notes, complete chords | Implemented |
-| Identification with omitted tones (C7 without its fifth) | Planned, phase 3 |
-| Identification ranked by key or neighbouring chords | Planned, phase 3 |
+| Identification ranked and spelled by key | Implemented: `harmony::identify` |
+| Identification with omitted tones (C7 without its fifth) | Planned |
+| Identification ranked by neighbouring chords | Planned |
 | The `alt` symbol | Deferred: it names a family of chords, not one |
 | Polychords, clusters | Deferred |
 
@@ -108,19 +109,29 @@ identification.
 | Degrees, membership, pitches by scale step | Implemented |
 | Scale identification | Implemented |
 | A descending form distinct from the ascending one (melodic minor) | Deferred |
-| Keys and key signatures | Planned, phase 3 |
-| Relative and parallel keys, circle of fifths | Planned, phase 3 |
+| Major and minor keys on any tonic; key signatures | Implemented |
+| Relative, parallel and neighbouring keys; distance on the circle of fifths | Implemented |
+| Scale degrees relative to a key | Implemented: `key::Degree` |
+| Keys in the other diatonic modes | Deferred |
 | Non-octave and microtonal scales | Deferred |
 
 ## Harmony and progressions
 
 | Capability | State |
 |---|---|
-| Diatonic chords | Planned, phase 3 |
-| Roman numerals | Planned, phase 3 |
-| Harmonic function | Planned, phase 3 |
-| Secondary dominants, borrowed chords, substitutions | Planned, phase 3 |
-| Progressions, cadences | Planned, phase 3 |
+| Diatonic chords of any scale, triads to thirteenths | Implemented |
+| Roman numerals: parse, format, realize in a key, read back | Implemented ([notation](../reference/roman-numerals.md)) |
+| Applied chords (`V7/ii`), one level | Implemented |
+| Harmonic function, three functions | Implemented, from the degree of the root |
+| Borrowed chords, secondary dominants and leading-tone chords, tritone substitution | Implemented |
+| Analysis of a chord in a key, with ranked readings | Implemented |
+| Progressions in Roman numerals; realization and transposition | Implemented |
+| Cadences: authentic, plagal, half, deceptive | Implemented, from pairs of chords |
+| Inversions in Roman numerals (figured bass) | Deferred |
+| Durations, bars and metre in a progression | Deferred |
+| Other substitution rules; pivot chords; chord-scale compatibility | Planned |
+| Generation and variation of progressions | Planned |
+| Augmented sixth chords as named chords | Deferred |
 | Modulation detection | Deferred |
 
 ## Voicings
@@ -137,7 +148,9 @@ identification.
 |---|---|
 | Interval analysis between pitches | Implemented |
 | Pitch-class sets, interval vector | Implemented |
-| Chord and scale identification | Implemented; see the two sections above |
+| Chord and scale identification | Implemented; see the sections above |
+| Harmonic analysis of a chord in a key | Implemented: `harmony::analyze` |
+| Harmonic analysis that follows a progression through changes of key | Planned |
 | Normal form, prime form | Deferred |
 | Key estimation | Planned, phase 5 |
 | Melodic contour and motifs | Planned, phase 5 |

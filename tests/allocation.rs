@@ -12,6 +12,8 @@ use std::fmt::Write;
 use std::hint::black_box;
 
 use music_theory_core::chord::{Chord, ChordQuality};
+use music_theory_core::harmony::{diatonic_chord, dominant_of, tritone_substitute, RomanNumeral};
+use music_theory_core::key::{Degree, Key};
 use music_theory_core::midi::{MidiNote, OctaveConvention, PitchBend, PitchBendRange};
 use music_theory_core::scale::{Scale, ScalePattern};
 use music_theory_core::tuning::{Cents, Frequency, Tuning, TwelveToneEqualTemperament};
@@ -199,6 +201,58 @@ fn chord_operations_do_not_allocate() {
         ]);
         black_box(quality.expect("valid").name());
         black_box(formatted(chord) + formatted(moved) + formatted(built.quality()));
+    });
+    assert_eq!(count, 0);
+}
+
+#[test]
+fn key_operations_do_not_allocate() {
+    let count = allocations(|| {
+        let key: Key = black_box("Eb minor").parse().expect("a key");
+        let signature = key.signature();
+        black_box(signature.altered().count());
+        black_box(signature.major_key().expect("in range"));
+        let related = [
+            key.relative(),
+            key.parallel(),
+            key.dominant(),
+            key.subdominant(),
+            key.simplest_enharmonic(),
+            key.transpose(Interval::MAJOR_THIRD),
+        ];
+        for other in related {
+            let other = other.expect("in range");
+            black_box(key.circle_distance(other) + u8::from(key.is_enharmonic_with(other)));
+        }
+        // The path a MIDI note takes to a name in a key.
+        for number in 0..=127 {
+            let pitch = MidiNote::new(number)
+                .and_then(|note| note.to_pitch(OctaveConvention::MIDDLE_C4))
+                .expect("in range");
+            black_box(key.spell_pitch(pitch).expect("in range"));
+        }
+        let degree: Degree = black_box("b6").parse().expect("a degree");
+        let note = key.note_at(degree).expect("in range");
+        black_box(key.degree_of(note).expect("in range") == degree);
+        black_box(formatted(key) + formatted(signature) + formatted(degree));
+    });
+    assert_eq!(count, 0);
+}
+
+#[test]
+fn numeral_operations_do_not_allocate() {
+    let count = allocations(|| {
+        let key: Key = black_box("F# major").parse().expect("a key");
+        let numeral: RomanNumeral = black_box("viio7/ii").parse().expect("a numeral");
+        let chord = numeral.chord_in(key).expect("in range");
+        black_box(RomanNumeral::from_chord(chord, key).expect("in range"));
+        black_box(numeral.function());
+        for degree in 1..=7 {
+            black_box(diatonic_chord(key.scale(), degree, 4).expect("a chord"));
+        }
+        let dominant = dominant_of(chord).expect("in range");
+        black_box(tritone_substitute(dominant).expect("in range"));
+        black_box(formatted(numeral) + formatted(chord));
     });
     assert_eq!(count, 0);
 }

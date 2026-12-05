@@ -170,8 +170,8 @@ panic or a silent wrap.
 
 - Frequencies: [Tuning](tuning.md).
 - MIDI note numbers: [MIDI](midi.md).
-- Spelling chosen by key: planned with [Keys](keys.md). A chord or a
-  scale already spells its own notes: [Chords](chords.md),
+- Spelling chosen by key: [`Key::spell`](keys.md#spelling-by-key). A
+  chord or a scale spells its own notes: [Chords](chords.md),
   [Scales](scales.md).
 - Microtonal accidentals (quarter tones): not modelled; see
   [Future research](../roadmap/research.md).

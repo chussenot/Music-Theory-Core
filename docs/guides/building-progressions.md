@@ -1,6 +1,6 @@
 ---
 title: Building Progressions
-description: Deriving chord roots from scale degrees, building diatonic chords and transposing a progression, ahead of the planned harmony modules.
+description: Writing a progression in Roman numerals, hearing it in any key, listing the chords a key offers, reading chords back as numerals, and explaining chromatic chords.
 status: current
 category: guide
 tags:
@@ -11,209 +11,256 @@ tags:
 
 # Building progressions
 
-!!! warning "No progression type yet"
-    The [harmony](../modules/harmony.md) and
-    [progression](../modules/progressions.md) modules are planned. This
-    guide shows what intervals already do for progressions. The helper
-    functions are yours to copy; none is part of the library. Where a
-    helper builds chord tones or scale notes from intervals,
-    [`Chord`](../modules/chords.md) and [`Scale`](../modules/scales.md)
-    now do the same.
+Module references: [Harmony](../modules/harmony.md),
+[Progressions](../modules/progressions.md). Notation:
+[Roman numerals](../reference/roman-numerals.md).
 
-## Degrees are intervals above the tonic
+## Write once, play in any key
 
-A Roman numeral names a scale degree, and a degree is an interval above
-the tonic. In a major key:
-
-| Numeral | I | ii | iii | IV | V | vi | vii° |
-|---|---|---|---|---|---|---|---|
-| Interval above the tonic | P1 | M2 | M3 | P4 | P5 | M6 | M7 |
-| Triad quality | major | minor | minor | major | major | minor | diminished |
-
-So a progression written in numerals is a list of intervals, and it
-becomes chords when a tonic is chosen.
+A progression in Roman numerals is not in a key until it is given one.
 
 ```rust
-use music_theory_core::{Error, Interval, NoteName};
-
-/// A step of a progression: the root's interval above the tonic, and the
-/// triad's third and fifth above that root.
-#[derive(Clone, Copy)]
-struct Degree {
-    root: Interval,
-    third: Interval,
-    fifth: Interval,
-}
-
-const fn major(root: Interval) -> Degree {
-    Degree { root, third: Interval::MAJOR_THIRD, fifth: Interval::PERFECT_FIFTH }
-}
-
-const fn minor(root: Interval) -> Degree {
-    Degree { root, third: Interval::MINOR_THIRD, fifth: Interval::PERFECT_FIFTH }
-}
-
-fn realize(tonic: NoteName, progression: &[Degree]) -> Result<Vec<String>, Error> {
-    progression
-        .iter()
-        .map(|degree| {
-            let root = tonic.transpose(degree.root)?;
-            let third = root.transpose(degree.third)?;
-            let fifth = root.transpose(degree.fifth)?;
-            Ok(format!("{root} {third} {fifth}"))
-        })
-        .collect()
-}
+use music_theory_core::progression::Progression;
+use music_theory_core::Error;
 
 fn main() -> Result<(), Error> {
-    // I – V – vi – IV
-    let progression = [
-        major(Interval::PERFECT_UNISON),
-        major(Interval::PERFECT_FIFTH),
-        minor(Interval::MAJOR_SIXTH),
-        major(Interval::PERFECT_FOURTH),
-    ];
+    let progression: Progression = "I V vi IV".parse()?;
+    let chords = |key: &str| -> Result<Vec<String>, Error> {
+        Ok(progression
+            .chords_in(key.parse()?)?
+            .iter()
+            .map(|chord| chord.to_string())
+            .collect())
+    };
+    assert_eq!(chords("C major")?, ["C", "G", "Am", "F"]);
+    assert_eq!(chords("A major")?, ["A", "E", "F#m", "D"]);
+    assert_eq!(chords("Db major")?, ["Db", "Ab", "Bbm", "Gb"]);
+    Ok(())
+}
+```
 
-    assert_eq!(realize(NoteName::C, &progression)?, ["C E G", "G B D", "A C E", "F A C"]);
-    // The same progression in another key: only the tonic changes.
+## List the chords a key offers
+
+```rust
+use music_theory_core::harmony::{analyze, diatonic_chord};
+use music_theory_core::key::Key;
+use music_theory_core::Error;
+
+fn main() -> Result<(), Error> {
+    let key: Key = "G major".parse()?;
+    let mut palette = Vec::new();
+    for degree in 1..=7 {
+        let chord = diatonic_chord(key.scale(), degree, 3)?;
+        let numeral = analyze(chord, key)?[0].numeral;
+        palette.push(format!("{numeral} {chord}"));
+    }
     assert_eq!(
-        realize(NoteName::E_FLAT, &progression)?,
-        ["Eb G Bb", "Bb D F", "C Eb G", "Ab C Eb"]
+        palette,
+        ["I G", "ii Am", "iii Bm", "IV C", "V D", "vi Em", "viio F#dim"]
     );
     Ok(())
 }
 ```
 
-Storing the progression as degrees is what makes transposition free:
-there is nothing to transpose, only a different tonic to realize it on.
+Pass 4 for seventh chords. For a minor key, `key.scale()` is the natural
+minor; build the harmonic minor's chords from
+`Scale::new(key.tonic(), ScalePattern::HARMONIC_MINOR)`.
 
-## Diatonic chords from a scale
-
-The table of triad qualities above need not be memorized. A diatonic
-triad is every other note of the scale, so it can be read off the scale
-itself:
+To widen the palette with the chords of the parallel key:
 
 ```rust
-use music_theory_core::{Error, Interval, NoteName};
+use music_theory_core::harmony::borrowed_chords;
+use music_theory_core::Error;
 
 fn main() -> Result<(), Error> {
-    let pattern: Vec<Interval> = "P1 M2 M3 P4 P5 M6 M7"
-        .split_whitespace()
-        .map(str::parse)
-        .collect::<Result<_, _>>()?;
-    let scale: Vec<NoteName> = pattern
+    let borrowed: Vec<String> = borrowed_chords("G major".parse()?, 3)?
         .iter()
-        .map(|&interval| NoteName::G.transpose(interval))
+        .map(|reading| reading.chord.to_string())
+        .collect();
+    assert_eq!(borrowed, ["Gm", "Adim", "Bb", "Cm", "Dm", "Eb", "F"]);
+    Ok(())
+}
+```
+
+## Build a progression from parts
+
+```rust
+use music_theory_core::chord::ChordQuality;
+use music_theory_core::harmony::RomanNumeral;
+use music_theory_core::key::{Degree, Mode};
+use music_theory_core::progression::Progression;
+
+fn main() {
+    let two = RomanNumeral::new(Degree::II, ChordQuality::MINOR_SEVENTH);
+    let five = RomanNumeral::new(Degree::V, ChordQuality::DOMINANT_SEVENTH);
+    let one = RomanNumeral::new(Degree::I, ChordQuality::MAJOR_SEVENTH);
+    let progression: Progression = [two, five, one].into_iter().collect();
+    assert_eq!(progression.to_string(), "ii7 V7 Imaj7");
+
+    // The same two chords aimed at the fourth degree: a ii-V to IV.
+    let aimed: Progression = [two, five]
+        .into_iter()
+        .map(|numeral| numeral.applied_to(Degree::IV, Mode::Major))
+        .collect();
+    assert_eq!(aimed.to_string(), "ii7/IV V7/IV");
+}
+```
+
+## Turn played chords into numerals
+
+Given the key, chords become a progression that can be moved.
+
+```rust
+use music_theory_core::chord::Chord;
+use music_theory_core::progression::Progression;
+use music_theory_core::Error;
+
+fn main() -> Result<(), Error> {
+    let played: Vec<Chord> = ["Am", "F", "C", "G"]
+        .iter()
+        .map(|symbol| symbol.parse())
         .collect::<Result<_, _>>()?;
 
-    let mut triads = Vec::new();
-    for degree in 0..7 {
-        let (root, third, fifth) = (scale[degree], scale[(degree + 2) % 7], scale[(degree + 4) % 7]);
-        let quality = match (root.interval_to(third), root.interval_to(fifth)) {
-            (Interval::MAJOR_THIRD, Interval::PERFECT_FIFTH) => "",
-            (Interval::MINOR_THIRD, Interval::PERFECT_FIFTH) => "m",
-            (Interval::MINOR_THIRD, Interval::DIMINISHED_FIFTH) => "dim",
-            (Interval::MAJOR_THIRD, Interval::AUGMENTED_FIFTH) => "aug",
-            _ => "?",
-        };
-        triads.push(format!("{root}{quality}"));
+    let in_c = Progression::from_chords(&played, "C major".parse()?)?;
+    assert_eq!(in_c.to_string(), "vi IV I V");
+
+    // The same chords heard in the relative minor.
+    let in_a_minor = Progression::from_chords(&played, "A minor".parse()?)?;
+    assert_eq!(in_a_minor.to_string(), "i bVI bIII bVII");
+
+    // Up a tone.
+    let moved: Vec<String> = in_c
+        .chords_in("D major".parse()?)?
+        .iter()
+        .map(|chord| chord.to_string())
+        .collect();
+    assert_eq!(moved, ["Bm", "G", "D", "A"]);
+    Ok(())
+}
+```
+
+Which key the chords are in is the caller's decision: the library does
+not estimate it yet.
+
+## Add a secondary dominant
+
+Any major or minor chord can be approached by its own dominant.
+
+```rust
+use music_theory_core::chord::Chord;
+use music_theory_core::harmony::{analyze, dominant_of};
+use music_theory_core::key::Key;
+use music_theory_core::Error;
+
+fn main() -> Result<(), Error> {
+    let key: Key = "C major".parse()?;
+    let target: Chord = "Dm7".parse()?;
+    let approach = dominant_of(target)?;
+    assert_eq!(approach.to_string(), "A7");
+
+    // The analysis names it.
+    let reading = analyze(approach, key)?[0];
+    assert_eq!(reading.numeral.to_string(), "V7/ii");
+    Ok(())
+}
+```
+
+## Substitute a dominant
+
+```rust
+use music_theory_core::harmony::tritone_substitute;
+use music_theory_core::progression::Progression;
+use music_theory_core::Error;
+
+fn main() -> Result<(), Error> {
+    let key = "C major".parse()?;
+    let mut chords = "ii7 V7 Imaj7".parse::<Progression>()?.chords_in(key)?;
+    if let Some(substitute) = tritone_substitute(chords[1])? {
+        chords[1] = substitute;
     }
-    assert_eq!(triads, ["G", "Am", "Bm", "C", "D", "Em", "F#dim"]);
+    let symbols: Vec<String> = chords.iter().map(|chord| chord.to_string()).collect();
+    assert_eq!(symbols, ["Dm7", "Db7", "Cmaj7"]);
+    assert_eq!(Progression::from_chords(&chords, key)?.to_string(), "ii7 bII7 Imaj7");
     Ok(())
 }
 ```
 
-The same loop over a minor scale's pattern gives the diatonic triads of
-the minor key, and taking four notes instead of three gives the seventh
-chords.
+## Explain a chord that is not in the key
 
-## Transposing a progression of concrete chords
-
-If the progression is already concrete chords, move every root by the
-same interval. The interval between the old and new tonics is the one
-to use, and it keeps every chord correctly spelled.
+`analyze` returns every reading, best first, each with its source.
 
 ```rust
-use music_theory_core::{Error, NoteName};
+use music_theory_core::harmony::{analyze, Source};
+use music_theory_core::key::Key;
+use music_theory_core::Error;
 
 fn main() -> Result<(), Error> {
-    // ii – V – I in C major, as chord roots.
-    let roots: Vec<NoteName> = ["D", "G", "C"]
-        .into_iter()
-        .map(str::parse)
-        .collect::<Result<_, _>>()?;
-
-    // Move it to A-flat major.
-    let shift = NoteName::C.interval_to(NoteName::A_FLAT);
-    let moved: Vec<String> = roots
-        .iter()
-        .map(|root| root.transpose(shift).map(|root| root.to_string()))
-        .collect::<Result<_, _>>()?;
-    assert_eq!(moved, ["Bb", "Eb", "Ab"]);
-    Ok(())
-}
-```
-
-Transposing by semitones instead would have had to guess between B♭ and
-A♯ for each root.
-
-## Root motion
-
-How the roots move is much of a progression's character. The interval
-between consecutive roots says it:
-
-```rust
-use music_theory_core::{Error, Interval, NoteName};
-
-fn main() -> Result<(), Error> {
-    let roots: Vec<NoteName> = ["D", "G", "C"]
-        .into_iter()
-        .map(str::parse)
-        .collect::<Result<_, _>>()?;
-    let motion: Vec<Interval> = roots.windows(2).map(|pair| pair[0].interval_to(pair[1])).collect();
-
-    // ii – V – I moves by ascending fourths (which are descending fifths).
-    assert_eq!(motion, [Interval::PERFECT_FOURTH, Interval::PERFECT_FOURTH]);
-    assert_eq!(Interval::PERFECT_FOURTH.invert(), Interval::PERFECT_FIFTH);
-    Ok(())
-}
-```
-
-## A tritone substitution, by hand
-
-A substitution is a rule on intervals. The tritone substitution replaces
-a dominant seventh chord with the one whose root is a tritone away; they
-share their third and seventh, exchanged.
-
-```rust
-use music_theory_core::{Error, Interval, NoteName};
-
-fn main() -> Result<(), Error> {
-    let dominant = NoteName::G; // V of C
-    // A diminished fifth, not an augmented fourth: the substitute is the
-    // flattened second degree, D-flat.
-    let substitute = dominant.transpose(Interval::DIMINISHED_FIFTH)?;
-    assert_eq!(substitute, NoteName::D_FLAT);
-
-    let guide_tones = |root: NoteName| -> Result<[NoteName; 2], Error> {
-        Ok([root.transpose(Interval::MAJOR_THIRD)?, root.transpose(Interval::MINOR_SEVENTH)?])
+    let key: Key = "F major".parse()?;
+    let explain = |symbol: &str| -> Result<(String, Source), Error> {
+        let reading = analyze(symbol.parse()?, key)?[0];
+        Ok((reading.numeral.to_string(), reading.source))
     };
-    let [g_third, g_seventh] = guide_tones(dominant)?;        // B and F
-    let [d_third, d_seventh] = guide_tones(substitute)?;      // F and C-flat
-    assert_eq!(g_seventh, d_third);
-    assert!(g_third.is_enharmonic_with(d_seventh));
-    assert_ne!(g_third, d_seventh); // B and C-flat: same key, different note
+    assert_eq!(explain("Bbm")?, ("iv".to_owned(), Source::Borrowed));
+    assert_eq!(explain("D7")?, ("V7/ii".to_owned(), Source::SecondaryDominant));
+    assert_eq!(explain("Bdim7")?, ("viio7/V".to_owned(), Source::SecondaryLeadingTone));
+    assert_eq!(explain("Gb7")?, ("bII7".to_owned(), Source::TritoneSubstitution));
+    assert_eq!(explain("B7")?, ("#IV7".to_owned(), Source::Chromatic));
     Ok(())
 }
 ```
 
-The last line is the kind of fact only a spelled model can state: the
-shared note changes its name, and with it its tendency.
+`Chromatic` means no rule applied. The numeral still says what the
+chord is.
 
-## What the harmony modules will add
+## Find the cadences
 
-Roman numerals as values with parsing and formatting, harmonic
-functions, diatonic chords from a key, named substitution rules that
-return candidates, cadence detection, and durations. See
-[Harmony](../modules/harmony.md) and
-[Progressions](../modules/progressions.md).
+```rust
+use music_theory_core::progression::{CadenceKind, Progression};
+use music_theory_core::Error;
+
+fn main() -> Result<(), Error> {
+    let progression: Progression = "I vi IV V".parse()?;
+    let kinds: Vec<CadenceKind> = progression.cadences().iter().map(|c| c.kind).collect();
+    assert_eq!(kinds, [CadenceKind::Half]);
+
+    let closed: Progression = "I vi IV V I".parse()?;
+    let kinds: Vec<CadenceKind> = closed.cadences().iter().map(|c| c.kind).collect();
+    assert_eq!(kinds, [CadenceKind::Authentic]);
+    Ok(())
+}
+```
+
+## Label each chord's function
+
+```rust
+use music_theory_core::harmony::Function;
+use music_theory_core::progression::Progression;
+use music_theory_core::Error;
+
+fn main() -> Result<(), Error> {
+    let progression: Progression = "I vi ii7 V7 I".parse()?;
+    let functions: Vec<Option<Function>> =
+        progression.numerals().iter().map(|numeral| numeral.function()).collect();
+    assert_eq!(
+        functions,
+        [
+            Some(Function::Tonic),
+            Some(Function::Tonic),
+            Some(Function::Predominant),
+            Some(Function::Dominant),
+            Some(Function::Tonic),
+        ]
+    );
+    Ok(())
+}
+```
+
+## What is not here
+
+- **Durations and bars.** A progression is an ordered list; keep
+  timing beside it ([why](../modules/progressions.md#no-time-yet)).
+- **Inversions in numerals.** Give the realized chord a bass:
+  `chord.inversion(1)`.
+- **Key detection and modulation.** The key is an input.
+- **Voicings.** `chords_in` gives chords, not pitches in a register:
+  [Working with voicings](working-with-voicings.md).

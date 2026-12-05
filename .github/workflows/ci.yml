@@ -39,6 +39,8 @@ jobs:
           cargo run --example midi_and_frequency
           cargo run --example chords
           cargo run --example scales
+          cargo run --example keys
+          cargo run --example progressions
 
   msrv:
     name: Minimum supported Rust version

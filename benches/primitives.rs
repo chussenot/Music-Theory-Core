@@ -11,10 +11,15 @@ use std::hint::black_box;
 
 use criterion::{criterion_group, criterion_main, Criterion};
 use music_theory_core::chord::{self, Chord, ChordQuality};
+use music_theory_core::harmony::{analyze, diatonic_chord, RomanNumeral};
+use music_theory_core::key::Key;
 use music_theory_core::midi::{MidiNote, OctaveConvention, PitchBend, PitchBendRange};
+use music_theory_core::progression::Progression;
 use music_theory_core::scale::{self, Scale, ScalePattern};
 use music_theory_core::tuning::{Cents, Frequency, Tuning, TwelveToneEqualTemperament};
-use music_theory_core::{Interval, NoteName, PitchClassSet, SpelledPitch, SpellingPreference};
+use music_theory_core::{
+    AbsolutePitch, Interval, NoteName, PitchClassSet, SpelledPitch, SpellingPreference,
+};
 
 fn pitch_conversion(c: &mut Criterion) {
     let pitch: SpelledPitch = "F#3".parse().expect("valid pitch");
@@ -146,12 +151,45 @@ fn chords(c: &mut Criterion) {
     group.finish();
 }
 
+fn keys_and_harmony(c: &mut Criterion) {
+    let key: Key = "Eb major".parse().expect("a key");
+    let numeral: RomanNumeral = "V7/ii".parse().expect("a numeral");
+    let progression: Progression = "I vi ii7 V7/V V7 I".parse().expect("a progression");
+    let chord: Chord = "C7".parse().expect("a chord");
+    let pitch = AbsolutePitch::from_semitones_from_c0(56).expect("in range");
+
+    let mut group = c.benchmark_group("keys and harmony");
+    group.bench_function("spell a pitch in a key", |b| {
+        b.iter(|| black_box(key).spell_pitch(black_box(pitch)));
+    });
+    group.bench_function("signature of a key", |b| {
+        b.iter(|| black_box(key).signature());
+    });
+    group.bench_function("numeral to chord", |b| {
+        b.iter(|| black_box(numeral).chord_in(black_box(key)));
+    });
+    group.bench_function("diatonic seventh chord", |b| {
+        b.iter(|| diatonic_chord(black_box(key).scale(), black_box(5), 4));
+    });
+    group.bench_function("parse a numeral", |b| {
+        b.iter(|| black_box("V7/ii").parse::<RomanNumeral>());
+    });
+    group.bench_function("analyze a chord in a key (allocates)", |b| {
+        b.iter(|| analyze(black_box(chord), black_box(key)));
+    });
+    group.bench_function("realize a progression (allocates)", |b| {
+        b.iter(|| black_box(&progression).chords_in(black_box(key)));
+    });
+    group.finish();
+}
+
 criterion_group!(
     benches,
     pitch_conversion,
     interval_calculation,
     parsing,
     scales,
-    chords
+    chords,
+    keys_and_harmony
 );
 criterion_main!(benches);

@@ -50,11 +50,11 @@ flowchart LR
 | Enharmonic comparison and respelling | Done |
 | MIDI notes, octave conventions, pitch bend | Done |
 | Frequency, cents, twelve-tone equal temperament | Done |
-| Key-aware respelling of an unspelled pitch | Not started: needs keys (phase 3) |
+| Key-aware respelling of an unspelled pitch | Done in phase 3: `Key::spell_pitch` |
 | Optional `serde` support | Not started |
 | `no_std` support | Not started |
 
-**Exit criteria.** The three unfinished rows are resolved or explicitly
+**Exit criteria.** The two unfinished rows are resolved or explicitly
 moved, and M Studio has replaced one of its private pitch tables with
 the library ([integration plan](../integration/mstudio.md)). Use by a
 real consumer is part of the criteria because an API nobody has called
@@ -95,26 +95,48 @@ and are the first things to revisit if a consumer disagrees:
 | Melodic minor | The ascending form. Its descending form is the natural minor, which exists. |
 
 **Carried over.** Identification of incomplete chords, and ranking by
-musical context, move to phase 3, where a key exists to rank with.
+musical context, moved to phase 3. Ranking by key was done there;
+incomplete chords were not, and remain open.
 
-## Phase 3: keys, harmony and progressions
+## Phase 3: keys, harmony and progressions — done
 
-Depends on phase 2.
-
-| Deliverable | Notes |
+| Deliverable | State |
 |---|---|
-| Key: tonic and mode; key signatures | [Design](../modules/keys.md) |
-| Relative and parallel keys; circle of fifths | |
-| Key-aware spelling | Closes the phase 1 gap |
-| Diatonic chords of a key | [Design](../modules/harmony.md) |
-| Roman numerals: parse, format, realize in a key | |
-| Harmonic function | Tonic, predominant, dominant |
-| Secondary dominants, borrowed chords, tritone substitution | |
-| Progressions; transposition; cadences | [Design](../modules/progressions.md) |
+| Key: tonic and mode; key signatures | Done: [Keys](../modules/keys.md) |
+| Relative and parallel keys; circle of fifths | Done |
+| Key-aware spelling | Done: `Key::spell`, `Key::spell_pitch` |
+| Diatonic chords of a key | Done, for any scale: [Harmony](../modules/harmony.md) |
+| Roman numerals: parse, format, realize in a key | Done: [notation](../reference/roman-numerals.md) |
+| Harmonic function | Done: tonic, predominant, dominant |
+| Secondary dominants, borrowed chords, tritone substitution | Done, as rules and as readings of `analyze` |
+| Progressions; transposition; cadences | Done: [Progressions](../modules/progressions.md) |
+| Chord identification ranked by key (from phase 2) | Done: `harmony::identify` |
+| Chord identification with omitted tones (from phase 2) | Not done; still open |
 
-**Exit criteria.** A progression written in Roman numerals can be
-realized in any of the thirty major and minor keys with correct
-spelling, and analysed back to the same numerals.
+**Exit criterion, and how it was met.** A progression written in Roman
+numerals is realized in each of the thirty major and minor keys with
+that key's spelling, and analysed back to the same numerals.
+`tests/progression.rs` does this for thirteen progressions read back
+directly and six with applied chords read back through `analyze`; a
+property test does it for generated numerals in generated keys,
+theoretical ones included.
+
+**Decisions taken.** Each is a choice between conventions in real use:
+
+| Question | Decision | Cost |
+|---|---|---|
+| What degrees are measured against | The major scale, in both modes: `bIII` in minor | Classical notation writes `III`; such text is read, as a different chord |
+| Roman numeral dialect | Chord-symbol suffixes; case for the third | No figured bass: `I6` is an added sixth |
+| Inversions in numerals | None; the realized chord takes a bass | A numeral alone cannot say "first inversion" |
+| Minor keys | The scale is the natural minor; chords with the raised sixth or seventh are recognized as the key's own | |
+| Theoretical keys | Representable, flagged by `is_conventional` | |
+| Chromatic notes in a key | Named from five fifths below the tonic to six above | One name per key cannot suit every melodic line |
+| Function model | Three functions, from the degree of the root; none for `bVII` | Coarse; ignores quality |
+| Progression | Owns a `Vec` of numerals; no durations | Timing lives with the consumer for now |
+
+**Moved out.** Durations, to whichever of voicings or rhythm first
+needs them. Generation and variation of progressions, pivot chords and
+chord-scale compatibility, to phase 5.
 
 ## Phase 4: voicings and voice leading
 

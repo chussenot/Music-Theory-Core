@@ -25,6 +25,14 @@ pub enum Notation {
     Chord,
     /// The name of a scale pattern: `dorian`, `harmonic minor`.
     ScalePattern,
+    /// A key: `Eb major`, `F# minor`.
+    Key,
+    /// A scale degree: `5`, `b3`, `#4`.
+    Degree,
+    /// A Roman numeral: `V7`, `bVII`, `iio7`, `V7/ii`.
+    RomanNumeral,
+    /// A progression of Roman numerals: `I vi ii7 V7`.
+    Progression,
 }
 
 impl fmt::Display for Notation {
@@ -38,6 +46,10 @@ impl fmt::Display for Notation {
             Self::ChordQuality => "a chord quality",
             Self::Chord => "a chord symbol",
             Self::ScalePattern => "the name of a scale",
+            Self::Key => "a key",
+            Self::Degree => "a scale degree",
+            Self::RomanNumeral => "a Roman numeral",
+            Self::Progression => "a progression of Roman numerals",
         })
     }
 }
@@ -63,6 +75,11 @@ pub enum Quantity {
     PitchBend,
     /// A pitch bend range the registered parameter cannot express.
     PitchBendRange,
+    /// A scale degree outside 1 to 7, or one a scale does not have.
+    Degree,
+    /// A key signature with more sharps or flats than note names can
+    /// carry.
+    KeySignature,
 }
 
 impl fmt::Display for Quantity {
@@ -76,6 +93,8 @@ impl fmt::Display for Quantity {
             Self::MidiNote => "MIDI note number",
             Self::PitchBend => "pitch bend",
             Self::PitchBendRange => "pitch bend range",
+            Self::Degree => "scale degree",
+            Self::KeySignature => "key signature",
         })
     }
 }

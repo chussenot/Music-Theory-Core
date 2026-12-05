@@ -51,6 +51,16 @@ Moving up takes a `SpellingPreference`.
 | `midi::PitchBendRange` | `u8` semitones + `u8` cents | Semitones ≤ 127, cents ≤ 99, not both 0 | 2 bytes |
 | `tuning::Frequency` | `f64` hertz | Finite and > 0 | 8 bytes |
 | `tuning::Cents` | `f64` | None: any `f64` | 8 bytes |
+| `PitchClassSet` | `u16` bit mask | Only the low twelve bits | 2 bytes |
+| `chord::ChordQuality` | 8 intervals + length | Root included, sorted, 2 to 8 tones, distinct pitch classes | 34 bytes |
+| `chord::Chord` | root + quality + optional bass | Every tone can be named | 38 bytes |
+| `scale::ScalePattern` | 12 intervals + length | Starts on the tonic, rises, within the octave | 50 bytes |
+| `scale::Scale` | tonic + pattern | Every note can be named | 52 bytes |
+| `key::Key` | tonic + mode | The scale can be named | 3 bytes |
+| `key::Degree` | `u8` number + accidental | Number from 1 to 7 | 2 bytes |
+| `key::KeySignature` | `i16` fifths | At most 889 sharps or flats | 2 bytes |
+| `harmony::RomanNumeral` | degree + quality + optional target | Those of its parts | 40 bytes |
+| `progression::Progression` | `Vec` of numerals | None | Heap |
 
 All are `Copy`. The sizes of the pitch and interval types are asserted
 by the test suite, so a change that grows one is deliberate.
