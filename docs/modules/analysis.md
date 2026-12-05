@@ -31,7 +31,7 @@ the thing it recognizes, and this page is the map.
 | Tonal centre and key estimation | | Planned, phase 5 |
 | Harmonic analysis of a progression, following changes of key | | Planned |
 | Chord-scale relationships | | Planned, phase 5 |
-| Voice-leading analysis | | Planned, phase 4 |
+| Voice-leading distance and motion checks | [`voicing`](voicings.md#voice-leading) | Implemented for a pair of voicings |
 | Melodic contour | | Planned, phase 5 |
 | Set-theory forms (normal form, prime form, inversion) | | Deferred |
 

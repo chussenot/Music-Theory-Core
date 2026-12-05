@@ -82,7 +82,7 @@ flowchart LR
 
 | Layer | Question it answers | Types |
 |---|---|---|
-| Notation | What is written? | `NoteLetter`, `Accidental`, `NoteName`, `SpelledPitch`, `Interval`, `chord::Chord`, `scale::Scale`, `key::Key`, `harmony::RomanNumeral` |
+| Notation | What is written? | `NoteLetter`, `Accidental`, `NoteName`, `SpelledPitch`, `Interval`, `chord::Chord`, `scale::Scale`, `key::Key`, `harmony::RomanNumeral`, `voicing::Voicing` |
 | The twelve tones | Which key is it? | `PitchClass`, `PitchClassSet`, `AbsolutePitch`, `midi::MidiNote` |
 | Sound | What does it sound like? | `tuning::Frequency`, `tuning::Cents` |
 
@@ -104,7 +104,7 @@ A `Key` is a tonic and a mode. `harmony` reads chords in a key, as
 Roman numerals, and `progression` strings numerals into sequences that
 belong to no key until given one.
 
-The module to come (voicings) sits above these and depends downward
-only.
+A `Voicing` puts the tones of a chord in octaves. `voicing` depends on
+`chord` and below, and knows nothing of keys.
 The [dependency graph](dependency-graph.md) shows them, and
 [module boundaries](module-boundaries.md) says what each one owns.

@@ -34,11 +34,17 @@ the project follows [Semantic Versioning](https://semver.org/).
   notes.
 - Progressions: `Progression` in Roman numerals, realized in any key
   and read back from chords; cadence identification.
+- Voicings: `Voicing` (up to twelve pitches, lowest first), the close,
+  stacked, open and rootless positions of a chord, drops and rotations;
+  `Search`, which lists the voicings of a chord within a range and
+  spacing constraints, bounded by a limit and a budget; voice-leading
+  distance (`Voicing::leading_to`, `Search::leading_from`); `check` for
+  parallel fifths, octaves and unisons and for overlap.
 - `PitchClassSet`: sets of pitch classes with set operations,
   transposition and the interval vector.
 - `Interval::AUGMENTED_SIXTH`.
 - `Error::InvalidScalePattern`, `Error::InvalidChordQuality`;
-  `Quantity::Degree`, `Quantity::KeySignature`.
+  `Quantity::Degree`, `Quantity::KeySignature`; `Error::InvalidVoicing`.
 - A single `Error` type for all fallible operations.
 - A test that value operations do not allocate.
 - Documentation site, with every Rust example compiled as a test.

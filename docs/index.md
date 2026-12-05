@@ -39,7 +39,7 @@ scales built on it.
 | [Keys](modules/keys.md) | Major and minor keys, signatures, related keys, degrees, spelling by key | Implemented |
 | [Harmony](modules/harmony.md) | Roman numerals, diatonic and borrowed chords, function, analysis of a chord in a key | Implemented |
 | [Progressions](modules/progressions.md) | Chord sequences in Roman numerals, realized in any key; cadences | Implemented |
-| [Voicings](modules/voicings.md) | See the page | Planned |
+| [Voicings](modules/voicings.md) | Chord tones in octaves, standard positions, a bounded search under constraints, voice-leading distance | Implemented |
 
 The [feature status](roadmap/feature-status.md) page is the detailed
 list, and the [roadmap](roadmap/roadmap.md) says what comes next.

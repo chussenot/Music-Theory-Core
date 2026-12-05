@@ -17,6 +17,7 @@ use music_theory_core::key::{Degree, Key};
 use music_theory_core::midi::{MidiNote, OctaveConvention, PitchBend, PitchBendRange};
 use music_theory_core::scale::{Scale, ScalePattern};
 use music_theory_core::tuning::{Cents, Frequency, Tuning, TwelveToneEqualTemperament};
+use music_theory_core::voicing::{RootlessForm, Voicing};
 use music_theory_core::{
     AbsolutePitch, Interval, NoteName, PitchClassSet, SpelledPitch, SpellingPreference,
 };
@@ -253,6 +254,36 @@ fn numeral_operations_do_not_allocate() {
         let dominant = dominant_of(chord).expect("in range");
         black_box(tritone_substitute(dominant).expect("in range"));
         black_box(formatted(numeral) + formatted(chord));
+    });
+    assert_eq!(count, 0);
+}
+
+#[test]
+fn voicing_operations_do_not_allocate() {
+    let count = allocations(|| {
+        let chord: Chord = black_box("Dm9/F").parse().expect("a chord");
+        let close = Voicing::close(chord, 3).expect("in range");
+        let stacked = Voicing::stacked(chord, 3).expect("in range");
+        let open = Voicing::open(chord, 3).expect("in range");
+        let rootless = Voicing::rootless(chord, RootlessForm::A, 3)
+            .expect("in range")
+            .expect("a third and a seventh");
+        let parsed: Voicing = black_box("C3 G3 E4 Bb4").parse().expect("a voicing");
+        for voicing in [close, stacked, open, rootless, parsed] {
+            black_box(voicing.drop2());
+            black_box(voicing.drop3());
+            black_box(voicing.drop2_and_4());
+            black_box(voicing.rotate_up());
+            black_box(voicing.rotate_down());
+            black_box(voicing.transpose(Interval::MINOR_THIRD).expect("in range"));
+            black_box(voicing.span().semitones() + i32::from(voicing.is_close()));
+            black_box(voicing.pitch_class_set());
+            // Equal and unequal numbers of voices.
+            let leading = voicing.leading_to(&parsed);
+            black_box(leading.distance() + leading.largest());
+            black_box(leading.common_tones());
+            black_box(formatted(voicing));
+        }
     });
     assert_eq!(count, 0);
 }

@@ -33,6 +33,8 @@ pub enum Notation {
     RomanNumeral,
     /// A progression of Roman numerals: `I vi ii7 V7`.
     Progression,
+    /// A voicing: spelled pitches separated by spaces, such as `C3 G3 E4`.
+    Voicing,
 }
 
 impl fmt::Display for Notation {
@@ -50,6 +52,7 @@ impl fmt::Display for Notation {
             Self::Degree => "a scale degree",
             Self::RomanNumeral => "a Roman numeral",
             Self::Progression => "a progression of Roman numerals",
+            Self::Voicing => "a voicing",
         })
     }
 }
@@ -139,6 +142,10 @@ pub enum Error {
     /// [`ChordQuality::new`](crate::chord::ChordQuality::new) for the
     /// rules.
     InvalidChordQuality,
+    /// Pitches that do not form a voicing, or a number of voices a
+    /// voicing cannot have: see
+    /// [`Voicing::new`](crate::voicing::Voicing::new) for the rules.
+    InvalidVoicing,
 }
 
 impl Error {
@@ -169,6 +176,7 @@ impl fmt::Display for Error {
             }
             Self::InvalidScalePattern => f.write_str("the intervals do not form a scale pattern"),
             Self::InvalidChordQuality => f.write_str("the intervals do not form a chord quality"),
+            Self::InvalidVoicing => f.write_str("the pitches do not form a voicing"),
         }
     }
 }

@@ -41,6 +41,7 @@ jobs:
           cargo run --example scales
           cargo run --example keys
           cargo run --example progressions
+          cargo run --example voicings
 
   msrv:
     name: Minimum supported Rust version

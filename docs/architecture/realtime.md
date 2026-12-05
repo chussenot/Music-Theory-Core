@@ -40,6 +40,9 @@ no heap.
 | `Key::spell_pitch` | about 9 ns |
 | `RomanNumeral::chord_in` | about 25 ns |
 | `harmony::diatonic_chord` | about 70 ns |
+| `Voicing::close` | about 70 ns |
+| `Voicing::drop2` | about 16 ns |
+| `Voicing::leading_to` | about 12 ns for equal voices, 40 ns when they split |
 
 The figures come from `cargo bench` on one development machine. They
 show the order of magnitude and are there to be compared across
@@ -61,12 +64,13 @@ allocate either.
 | `chord::identify`, `scale::identify` | Search the built-in tables and return a `Vec`: about 250 ns and 650 ns. |
 | `harmony::analyze`, `identify`, `borrowed_chords` | Return a `Vec`: `analyze` takes about 500 ns. |
 | Anything on `Progression` | It owns a `Vec`: building, parsing and `chords_in` allocate. |
+| `voicing::Search`, `voicing::check` | Return a `Vec`. A search takes from microseconds to about a millisecond, bounded by its [budget](../modules/voicings.md#cost-and-bounds). |
 
 Writing a value with `write!` into a preallocated buffer does not
 allocate: the `Display` implementations write piece by piece. That is
 still text formatting, and rarely belongs in a callback.
 
-The planned operations (key estimation, voicing generation) will also
+The planned operations (key estimation) will also
 search, allocate their results, and take time that depends on the input.
 They will be listed here as control-thread operations when they exist.
 
@@ -96,7 +100,7 @@ reference changes, and indexes it on the audio thread. `frequency` calls
 
 - The value types contain no pointer: their sizes are asserted in the
   tests of each module (a `Chord` is 38 bytes, a `Scale` 52, a `Key` 3,
-  a `RomanNumeral` 40). `Progression` is the exception: it owns a `Vec`.
+  a `RomanNumeral` 40, a `Voicing` 37). `Progression` is the exception: it owns a `Vec`.
 - `unsafe` is forbidden in the crate, and there is no global or
   thread-local state.
 - `tests/allocation.rs` runs the operations of the first table, and

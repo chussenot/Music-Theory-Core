@@ -138,8 +138,18 @@ identification.
 
 | Capability | State |
 |---|---|
-| Voicing types and constraints | Planned, phase 4 |
-| Voice-leading distance and search | Planned, phase 4 |
+| A voicing: pitches in octaves, up to twelve voices | Implemented: `voicing::Voicing` |
+| Close, stacked, open and rootless positions of a chord | Implemented |
+| Drops and rotations (inversions) | Implemented |
+| Search under constraints: voices, range, gaps, span, bass, optional tones | Implemented: `voicing::Search`, bounded by a limit and a budget |
+| Voice-leading distance, with voices that split and merge | Implemented: `Voicing::leading_to` |
+| The closest voicing to a given one | Implemented: `Search::leading_from` |
+| Parallel fifths, octaves, unisons; overlap | Implemented: `voicing::check` |
+| Voice crossing; named voices | Deferred: a voicing is sorted |
+| Direct fifths and octaves | Planned |
+| Least movement over a whole progression | Planned |
+| Ranking voicings by quality | Planned |
+| Bass lines and arpeggio structures | Planned |
 | Instrument models (guitar fretboard, hand span) | Deferred |
 
 ## Analysis

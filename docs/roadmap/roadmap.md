@@ -88,7 +88,7 @@ and are the first things to revisit if a consumer disagrees:
 | Question | Decision |
 |---|---|
 | Storage | Fixed arrays: 8 tones per chord, 12 notes per scale. No allocation, `Copy`. |
-| What `C11` and `C13` contain | The complete stack of thirds. `C13` has seven tones, the 11th included; write `C13no11` for the common voicing. |
+| What `C11` and `C13` contain | The complete stack of thirds. `C13` has seven tones, the 11th included; write `C9add13` for the common voicing. |
 | Alterations | Literal: `C7b9` replaces the ninth if there is one, and adds a flat ninth if not. |
 | Canonical symbol | One per quality, ASCII by default: `Cm7b5`, `Cmaj7`, `Cm(maj7)`, `Cdim7`. |
 | Symmetric scales | Spelled with repeated letters where eight notes need them; documented per scale. |
@@ -134,24 +134,52 @@ theoretical ones included.
 | Function model | Three functions, from the degree of the root; none for `bVII` | Coarse; ignores quality |
 | Progression | Owns a `Vec` of numerals; no durations | Timing lives with the consumer for now |
 
-**Moved out.** Durations, to whichever of voicings or rhythm first
-needs them. Generation and variation of progressions, pivot chords and
+**Moved out.** Durations, to whatever first needs them; voicings did
+not. Generation and variation of progressions, pivot chords and
 chord-scale compatibility, to phase 5.
 
-## Phase 4: voicings and voice leading
+## Phase 4: voicings and voice leading — done
 
-Depends on phase 3 for context, phase 2 for content.
-
-| Deliverable | Notes |
+| Deliverable | State |
 |---|---|
-| Voicing as an ordered set of absolute pitches | [Design](../modules/voicings.md) |
-| Close, open, drop-2, drop-3, rootless | |
-| Register and span constraints | Explicit parameters, no hidden instrument model |
-| Voice-leading distance and search | |
-| Inversions as voicings | |
+| Voicing as an ordered set of pitches | Done: [Voicings](../modules/voicings.md) |
+| Close, open, drop 2, drop 3, rootless | Done, with stacked position, drop 2 and 4, and any single drop |
+| Register and span constraints | Done: explicit parameters of `Search`, no instrument model |
+| Voice-leading distance and search | Done: `Voicing::leading_to`, `Search::leading_from` |
+| Inversions as voicings | Done: the voicing of an inverted chord; `rotate_up`, `rotate_down` |
+| Checks on a pair of voicings | Done for parallel fifths, octaves and unisons, and overlap |
 
-**Exit criteria.** Voicing search is deterministic (the same inputs
-give the same voicing), bounded in time, and documented for cost.
+**Exit criterion, and how it was met.** Voicing search is deterministic,
+bounded in time, and documented for cost.
+
+- *Deterministic.* The search visits pitches in a fixed order and stops
+  on counts, never on a clock. `tests/voicing.rs` and a property test
+  run each search twice and compare.
+- *Bounded.* A limit caps the results and a budget caps the pitches
+  tried; the result says whether the search was exhaustive. The default
+  budget is spent in about a millisecond.
+- *Documented for cost.* [Cost and bounds](../modules/voicings.md#cost-and-bounds)
+  gives measured sizes and times, from benchmarks in the repository.
+
+A property test checks every voicing found against the constraints of
+its search, and counts the two-voice case independently.
+
+**Decisions taken.**
+
+| Question | Decision | Cost |
+|---|---|---|
+| Storage | Inline, twelve voices at most, `Copy` | 37 bytes whatever the number of voices |
+| What a voice is | A position from the bottom: the voicing is sorted | Voice crossing cannot be represented |
+| Search strategy | Exhaustive within the constraints, with a limit and a budget | No ranking by quality |
+| Cost function | None for a single voicing. Between two: total semitones, then the largest movement | Not tunable |
+| Distance between unequal voicings | Voices split and merge; least total movement without crossing | |
+| What the positions contain | The tones of the chord, never more | A rootless voicing has a ninth only if the chord does |
+| Checks | Reported as findings; the caller decides what is a fault | |
+
+**Moved out.** Voicing a whole progression for least total movement,
+direct fifths and octaves, bass lines and arpeggio structures: open,
+recorded in [technical debt](technical-debt.md). Durations were not
+needed here and stay deferred.
 
 ## Phase 5: tunings and deeper analysis
 

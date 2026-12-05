@@ -53,10 +53,12 @@ Version 0.1, before its first release. Implemented and tested:
 | Keys | `key::Key`, `KeySignature`, `Degree`, spelling by key |
 | Harmony | `harmony::RomanNumeral`, diatonic and borrowed chords, `harmony::analyze` |
 | Progressions | `progression::Progression`, cadences |
+| Voicings | `voicing::Voicing`, positions and drops, `voicing::Search`, voice-leading distance |
 | MIDI | `midi::MidiNote`, `OctaveConvention`, `PitchBend`, `PitchBendRange` |
 | Tuning | `tuning::Frequency`, `Cents`, `Tuning`, `TwelveToneEqualTemperament` |
 
-**Not implemented yet:** voicings and voice leading; key estimation;
+**Not implemented yet:** key estimation; other tunings than equal
+temperament; voicing a whole progression at once;
 identification of chords with omitted tones; durations in progressions.
 Their designs are documented and marked as planned; see the
 [feature status](docs/roadmap/feature-status.md) and the
@@ -105,6 +107,7 @@ cargo run --example chords
 cargo run --example scales
 cargo run --example keys
 cargo run --example progressions
+cargo run --example voicings
 cargo bench
 ```
 

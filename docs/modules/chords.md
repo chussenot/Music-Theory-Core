@@ -79,7 +79,7 @@ fn main() -> Result<(), Error> {
 
 Octaves and doubling are not part of a chord: `C/E` says E is lowest,
 not which E. Placing tones in register is a
-[voicing](voicings.md), which is planned.
+[voicing](voicings.md).
 
 ## Built-in and custom qualities
 

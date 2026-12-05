@@ -73,9 +73,11 @@ Studio displays notation.
 Finding the smoothest connection between two chords is a small
 assignment problem; over a whole progression it is a shortest-path
 search whose cost grows with the number of candidate voicings per
-chord. Open: which distance (total semitones, largest move, a taxicab
-or Euclidean norm), which hard constraints (range, no crossing), and a
-bound that makes it usable from an interactive application.
+chord. The first half is done: total semitones, then the largest
+movement, between two [voicings](../modules/voicings.md#voice-leading),
+with range and spacing as hard constraints and a budget as the bound.
+Still open: the path over a whole progression, whether other norms earn
+a place, and a cost for a voicing on its own.
 
 ## Rhythm and time
 

@@ -137,6 +137,8 @@ conversion is one line, shown on the
 | Explain the chord being held in the session's key | `harmony::identify`, `harmony::analyze` |
 | Store and transpose progressions | `progression::Progression` |
 | Suggest substitutions | `harmony::dominant_of`, `tritone_substitute` |
+| Voice a chord in a range; lead smoothly from the last one | `voicing::Search`, `Voicing::leading_to` |
+| Standard piano and guitar positions | `Voicing::close`, `open`, `rootless`, the drops |
 | Transpose by key or interval | `transpose`, `interval_to` |
 | Interpret the pitch wheel | `PitchBend`, `PitchBendRange`, `to_cents` |
 | Pitches for the engine | `MidiNote::number`, `Tuning::frequency`, `semitones_from_c0` |
@@ -148,7 +150,7 @@ conversion is one line, shown on the
 | **MIDI harmony analyzer**: chords with omitted tones; readings that follow the passage | Partial matching, context | [Analysis](../modules/analysis.md) | Open |
 | Find the key from what is played | Key estimation | [Analysis](../modules/analysis.md) | 5 |
 | **Progression composer**: durations; generated variations | Time in progressions; generation rules | [Progressions](../modules/progressions.md) | Open |
-| **Arrangement assistant**: voicings, bass lines, arpeggios within instrument ranges | Voicing generation under constraints | [Voicings](../modules/voicings.md) | 4 |
+| **Arrangement assistant**: voicings chosen by quality; bass lines, arpeggios | A cost for a voicing; a path over a progression | [Voicings](../modules/voicings.md) | Open |
 
 ## Integration shape
 
