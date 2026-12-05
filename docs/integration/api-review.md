@@ -155,7 +155,7 @@ In order. Each is a decision or work outside this repository.
    on every scale, root and step. Until something like this ships, the
    API is a proposal.
 2. **Tag 0.1.0** on the default branch, so that the consumer pins a
-   release and not a commit that happens to work.
+   release and not a commit that happens to work. *Done: tag `0.1.0`.*
 3. **Live with it for one cycle.** Collect what the adoption had to
    work around. Expect a 0.2 with small breaks.
 4. **Then decide on crates.io.** Publishing is not reversible: a
